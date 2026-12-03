@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { CONTACT } from "@/lib/content";
+import { appendEnquiryRow } from "@/lib/googleSheets";
 import { sendMail } from "@/lib/mailer";
 
 export async function POST(request: Request) {
@@ -19,12 +20,17 @@ export async function POST(request: Request) {
 
   const { name, email, mobile, interest, message } = body;
 
-  const sent = await sendMail({
-    to: CONTACT.email,
-    subject: `New Enquiry — ${name} (${interest})`,
-    text: `Name: ${name}\nEmail: ${email}\nMobile: ${mobile}\nInterested in: ${interest}\n\nMessage:\n${message}`,
-    replyTo: email,
-  });
+  // Run in parallel — the sheet log is best-effort and must never block or
+  // fail the email, which is the one notification the team actually relies on.
+  const [sent] = await Promise.all([
+    sendMail({
+      to: CONTACT.email,
+      subject: `New Enquiry — ${name} (${interest})`,
+      text: `Name: ${name}\nEmail: ${email}\nMobile: ${mobile}\nInterested in: ${interest}\n\nMessage:\n${message}`,
+      replyTo: email,
+    }),
+    appendEnquiryRow({ name, email, mobile, interest, message }),
+  ]);
 
   if (!sent) {
     return NextResponse.json({ error: "not_configured" }, { status: 501 });
