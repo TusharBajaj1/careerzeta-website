@@ -1,6 +1,8 @@
 "use client";
 
 import { Fragment, useMemo, useState } from "react";
+import Link from "next/link";
+import { Download } from "lucide-react";
 
 import { PROGRAMS } from "@/lib/content";
 import { formatPaiseAsInr } from "@/lib/money";
@@ -286,7 +288,16 @@ export default function InvoicesClient({
 
   return (
     <div className="mt-8">
-      <h1 className="font-display text-3xl font-bold">Invoices</h1>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="font-display text-3xl font-bold">Invoices</h1>
+        <Link
+          href="/api/admin/invoices/export"
+          className="flex items-center gap-2 rounded-lg border-2 border-line bg-white px-5 py-3 text-sm font-bold transition hover:border-sky-400"
+        >
+          <Download className="h-4 w-4" aria-hidden />
+          Export to Excel
+        </Link>
+      </div>
       <p className="mt-2 text-sm opacity-60">
         Every invoice ever issued, across all enrollments. Cancelling one here is an internal
         record only — no email goes out — and it doesn&apos;t touch the enrollment&apos;s payment or

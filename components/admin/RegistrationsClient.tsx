@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { Download } from "lucide-react";
 
 import { PROGRAMS } from "@/lib/content";
 import { formatPaiseAsInr } from "@/lib/money";
@@ -31,7 +32,16 @@ export default function RegistrationsClient({ initialRegistrations }: { initialR
 
   return (
     <div className="mt-8">
-      <h1 className="font-display text-3xl font-bold">Registrations</h1>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="font-display text-3xl font-bold">Registrations</h1>
+        <Link
+          href="/api/admin/registrations/export"
+          className="flex items-center gap-2 rounded-lg border-2 border-line bg-white px-5 py-3 text-sm font-bold transition hover:border-sky-400"
+        >
+          <Download className="h-4 w-4" aria-hidden />
+          Export to Excel
+        </Link>
+      </div>
       <p className="mt-2 text-sm opacity-60">
         Everyone who has ever paid a registration fee — still mid-funnel (New) or since admitted
         after paying the balance (Admitted).

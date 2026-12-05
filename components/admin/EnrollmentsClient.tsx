@@ -902,6 +902,15 @@ function EnrollmentCard({
         <BatchDetailsControl enrollment={enrollment} onSaved={onChanged} />
       </div>
 
+      {enrollment.payments.some((p) => p.type === "registration" && p.status === "paid") && (
+        <div className="mt-4">
+          <div className="flex flex-wrap items-center gap-3 text-sm">
+            <div className="text-xs font-bold tracking-wide uppercase opacity-60">Registration Letter</div>
+            <RegistrationLetterControl enrollment={enrollment} />
+          </div>
+        </div>
+      )}
+
       {enrollment.status === "fully_paid" && (
         <div className="mt-4">
           <div className="flex flex-wrap items-center gap-3 text-sm">
@@ -1308,6 +1317,83 @@ function BatchDetailsControl({ enrollment, onSaved }: { enrollment: EnrollmentRo
         Cancel
       </button>
     </div>
+  );
+}
+
+/**
+ * Send/Download/Refresh for the registration-confirmation letter, right
+ * on the enrollment card — mirrors RegistrationRowItem on the Registrations
+ * page (same three endpoints), so the two don't require switching tabs to
+ * do the same thing. No sent/not-sent tracking exists for this letter
+ * (unlike the admission letter), so it's always offered the same way.
+ */
+function RegistrationLetterControl({ enrollment }: { enrollment: EnrollmentRow }) {
+  const [sending, setSending] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+
+  async function handleSend() {
+    if (!confirm(`Send the registration-confirmation letter to ${enrollment.candidateEmail}?`)) return;
+
+    setSending(true);
+    const res = await fetch(`/api/admin/enrollments/${enrollment.id}/send-registration-confirmation`, {
+      method: "POST",
+    });
+    const data = await res.json().catch(() => ({}));
+    setSending(false);
+
+    if (!res.ok) {
+      alert("Couldn't send the registration letter — try again.");
+      return;
+    }
+    if (!data.sent) {
+      alert("Letter processed, but the email couldn't be sent — check the address and try again.");
+    } else {
+      alert(`Sent to ${enrollment.candidateEmail}.`);
+    }
+  }
+
+  async function handleRefreshDrive() {
+    setRefreshing(true);
+    const res = await fetch(`/api/admin/enrollments/${enrollment.id}/refresh-registration-letter-drive`, {
+      method: "POST",
+    });
+    const data = await res.json().catch(() => ({}));
+    setRefreshing(false);
+
+    if (!res.ok) {
+      alert(
+        data.error === "not_configured"
+          ? "Google Drive sync isn't configured on this environment — nothing to refresh here."
+          : "Couldn't refresh the Drive copy — try again.",
+      );
+      return;
+    }
+    alert("Drive copy refreshed.");
+  }
+
+  return (
+    <>
+      <button
+        onClick={handleSend}
+        disabled={sending}
+        className="text-sky-700 hover:underline disabled:opacity-50"
+      >
+        {sending ? "Sending…" : "Send"}
+      </button>
+      <a
+        href={`/api/admin/enrollments/${enrollment.id}/download-registration-confirmation`}
+        className="flex items-center gap-1 text-sky-700 hover:underline"
+      >
+        <Download size={14} /> Download
+      </a>
+      <button
+        onClick={handleRefreshDrive}
+        disabled={refreshing}
+        className="text-sky-700 hover:underline disabled:opacity-50"
+      >
+        {refreshing ? "Refreshing…" : "Refresh in Drive"}
+      </button>
+    </>
   );
 }
 

@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
+import { Download } from "lucide-react";
 
 import { defaultAdmissionLetterBody } from "@/lib/admissionLetterTemplate";
 import { PROGRAMS } from "@/lib/content";
@@ -29,7 +31,16 @@ export default function AdmissionsClient({ initialAdmissions }: { initialAdmissi
 
   return (
     <div className="mt-8">
-      <h1 className="font-display text-3xl font-bold">Admissions</h1>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="font-display text-3xl font-bold">Admissions</h1>
+        <Link
+          href="/api/admin/admissions/export"
+          className="flex items-center gap-2 rounded-lg border-2 border-line bg-white px-5 py-3 text-sm font-bold transition hover:border-sky-400"
+        >
+          <Download className="h-4 w-4" aria-hidden />
+          Export to Excel
+        </Link>
+      </div>
       <p className="mt-2 text-sm opacity-60">
         Every candidate who has completed full payment. Set their batch, edit the letter&apos;s wording if
         needed, then send or resend — it always picks up whatever&apos;s saved at send time.
