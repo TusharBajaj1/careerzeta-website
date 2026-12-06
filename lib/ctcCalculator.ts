@@ -21,7 +21,7 @@ export type CtcAssumptions = {
   basicPercentOfCtc: number;
   /** HRA as a fraction of Basic. Common range: 40% (non-metro) to 50% (metro). */
   hraPercentOfBasic: number;
-  /** Fixed/guaranteed bonus baked into the CTC figure, as a fraction of CTC. 0 if the whole CTC is fixed pay. */
+  /** Variable Pay / performance bonus as a fraction of CTC — not guaranteed like the rest of CTC, since it's contingent on performance rating and company policy. 0 if the whole CTC is fixed. */
   bonusPercentOfCtc: number;
   /** Whether employer PF is computed on Basic capped at the statutory ₹15,000/month wage ceiling, rather than actual Basic. */
   employerPfCapped: boolean;
@@ -84,6 +84,18 @@ export type CtcBreakdown = {
   monthlyCtc: number;
   monthlyGross: number;
   monthlyInHand: number;
+  /**
+   * The guaranteed, non-performance-linked slice of all the figures above —
+   * what you'd get even at 0% variable payout. Tax is split between Fixed
+   * and Variable by marginal attribution (tax on Fixed alone vs. the extra
+   * tax caused by adding Variable on top), not by an arbitrary ratio, so
+   * annualFixedInHand + annualVariableInHandAt100Pct always equals
+   * annualInHand exactly.
+   */
+  annualFixedInHand: number;
+  monthlyFixedInHand: number;
+  /** Variable pay, net of the marginal tax it causes, assuming it's paid out in full (100% performance achievement) — actual payout is performance-linked and may be less, or paid on a different cycle than monthly. */
+  annualVariableInHandAt100Pct: number;
   /** Set when the Basic/HRA assumptions leave no room for a special allowance — the percentages need lowering. */
   warning: string | null;
 };
@@ -191,6 +203,9 @@ function emptyBreakdown(): CtcBreakdown {
     monthlyCtc: 0,
     monthlyGross: 0,
     monthlyInHand: 0,
+    annualFixedInHand: 0,
+    monthlyFixedInHand: 0,
+    annualVariableInHandAt100Pct: 0,
     warning: null,
   };
 }
@@ -258,6 +273,18 @@ export function computeCtcBreakdown(
 
   const annualInHand = annualGrossSalary - annualEmployeePf - annualProfessionalTax - annualIncomeTax;
 
+  // Fixed/Variable split: tax on Fixed alone, vs. the marginal tax Variable
+  // adds on top — not a flat ratio, so the two halves always add back up
+  // to the combined totals above exactly.
+  const fixedGrossSalary = annualBasic + annualHra + annualSpecialAllowance;
+  const fixedTaxableIncome = Math.max(
+    fixedGrossSalary - standardDeduction - hraExemption - otherDeductions,
+    0,
+  );
+  const fixedIncomeTax = computeIncomeTax(fixedTaxableIncome, regime);
+  const annualFixedInHand = fixedGrossSalary - annualEmployeePf - annualProfessionalTax - fixedIncomeTax;
+  const annualVariableInHandAt100Pct = annualInHand - annualFixedInHand;
+
   return {
     annualCtc,
     annualBonus,
@@ -278,6 +305,9 @@ export function computeCtcBreakdown(
     monthlyCtc: annualCtc / 12,
     monthlyGross: annualGrossSalary / 12,
     monthlyInHand: annualInHand / 12,
+    annualFixedInHand,
+    monthlyFixedInHand: annualFixedInHand / 12,
+    annualVariableInHandAt100Pct,
     warning,
   };
 }

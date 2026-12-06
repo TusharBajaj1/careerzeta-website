@@ -164,6 +164,26 @@ export default function CtcCalculator() {
           </div>
         </label>
 
+        <div className="mt-6 max-w-xs">
+          <NumberField
+            label="Variable Pay / Bonus (% of CTC)"
+            value={Math.round(assumptions.bonusPercentOfCtc * 100)}
+            onChange={(v) => updateAssumption("bonusPercentOfCtc", v / 100)}
+            suffix="%"
+            max={100}
+          />
+          <p className="mt-1.5 text-xs opacity-60">
+            Performance-linked, not guaranteed — paid per your company&apos;s appraisal cycle (usually
+            annual or half-yearly), not every month.
+          </p>
+          {breakdown.annualBonus > 0 && (
+            <p className="mt-2 text-sm font-semibold">
+              Fixed: {formatInr(breakdown.annualCtc - breakdown.annualBonus)} + Variable:{" "}
+              {formatInr(breakdown.annualBonus)} / year
+            </p>
+          )}
+        </div>
+
         <div className="mt-6">
           <span className="text-sm font-bold tracking-wide uppercase opacity-60">Tax Regime</span>
           <div className="mt-2 inline-flex rounded-lg border-2 border-line p-1">
@@ -232,6 +252,13 @@ export default function CtcCalculator() {
           />
         </div>
 
+        {breakdown.annualBonus > 0 && (
+          <p className="mt-4 text-xs opacity-60">
+            Includes {formatInr(breakdown.annualBonus)}/year of Variable Pay — see the Fixed vs.
+            Variable split further down for what&apos;s actually guaranteed each month.
+          </p>
+        )}
+
         {breakdown.warning && (
           <p className="mt-6 rounded-lg border-2 border-amber-300 bg-amber-50 p-3 text-sm text-amber-800">
             {breakdown.warning}
@@ -244,7 +271,7 @@ export default function CtcCalculator() {
             <BreakdownRow label="Basic Salary" value={breakdown.annualBasic} />
             <BreakdownRow label="HRA" value={breakdown.annualHra} />
             <BreakdownRow label="Special Allowance" value={breakdown.annualSpecialAllowance} />
-            {breakdown.annualBonus > 0 && <BreakdownRow label="Fixed Bonus / Variable Pay" value={breakdown.annualBonus} />}
+            {breakdown.annualBonus > 0 && <BreakdownRow label="Variable Pay (Bonus)" value={breakdown.annualBonus} />}
             <BreakdownRow label="Gross Salary" value={breakdown.annualGrossSalary} bold />
             <BreakdownRow label="+ Employer PF Contribution" value={breakdown.annualEmployerPf} muted />
             <BreakdownRow label="+ Gratuity" value={breakdown.annualGratuity} muted />
@@ -275,6 +302,26 @@ export default function CtcCalculator() {
             <BreakdownRow label="In-Hand Salary (annual)" value={breakdown.annualInHand} bold />
             <BreakdownRow label="In-Hand Salary (monthly)" value={breakdown.monthlyInHand} bold />
           </div>
+
+          {breakdown.annualBonus > 0 && (
+            <>
+              <h3 className="mt-6 text-xs font-bold tracking-wide uppercase opacity-60">
+                Fixed vs. Variable — what&apos;s actually guaranteed
+              </h3>
+              <div className="mt-3 flex flex-col divide-y divide-line/60 overflow-hidden rounded-xl border-2 border-line text-sm">
+                <BreakdownRow label="Fixed In-Hand (monthly, guaranteed)" value={breakdown.monthlyFixedInHand} bold />
+                <BreakdownRow
+                  label="Variable Pay, net of tax (annual, if 100% achieved)"
+                  value={breakdown.annualVariableInHandAt100Pct}
+                />
+              </div>
+              <p className="mt-2 text-xs leading-relaxed opacity-60">
+                Variable Pay depends on your performance rating and the company&apos;s own payout
+                policy — it&apos;s common to receive less than 100% of it, or none in a bad year. Treat
+                the Fixed In-Hand figure above as what you can actually rely on every month.
+              </p>
+            </>
+          )}
         </div>
 
         <div className="mt-6 border-t-2 border-line pt-5">
@@ -305,13 +352,6 @@ export default function CtcCalculator() {
                 label="HRA (% of Basic)"
                 value={Math.round(assumptions.hraPercentOfBasic * 100)}
                 onChange={(v) => updateAssumption("hraPercentOfBasic", v / 100)}
-                suffix="%"
-                max={100}
-              />
-              <NumberField
-                label="Fixed Bonus / Variable Pay (% of CTC)"
-                value={Math.round(assumptions.bonusPercentOfCtc * 100)}
-                onChange={(v) => updateAssumption("bonusPercentOfCtc", v / 100)}
                 suffix="%"
                 max={100}
               />
