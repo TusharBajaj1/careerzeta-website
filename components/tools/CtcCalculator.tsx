@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ChangeEvent } from "react";
 
 import {
   computeCtcBreakdown,
@@ -11,6 +11,41 @@ import {
   type OldRegimeInputs,
   type TaxRegime,
 } from "@/lib/ctcCalculator";
+import {
+  compareOfferLetterFields,
+  EMPTY_PARSED_FIELDS,
+  extractTextFromPdf,
+  parseOfferLetterText,
+  type FieldComparison,
+  type ParsedOfferLetterFields,
+} from "@/lib/offerLetterParser";
+
+const FIELD_LABELS: Record<keyof ParsedOfferLetterFields, string> = {
+  ctc: "Cost to Company (CTC)",
+  basic: "Basic Salary",
+  hra: "HRA",
+  specialAllowance: "Special Allowance",
+  grossSalary: "Gross Salary",
+  employerPf: "Employer PF Contribution",
+  gratuity: "Gratuity",
+  employeePf: "Employee PF Contribution",
+  professionalTax: "Professional Tax",
+  netPay: "Net / In-Hand Salary",
+};
+
+const STATUS_LABEL: Record<FieldComparison["status"], string> = {
+  not_provided: "Not provided",
+  matches: "✓ Looks standard",
+  check: "⚠ Worth a quick check",
+  recheck: "🔴 Recheck with HR",
+};
+
+const STATUS_STYLE: Record<FieldComparison["status"], string> = {
+  not_provided: "text-slate-400",
+  matches: "text-green-700",
+  check: "text-amber-700",
+  recheck: "text-red-600",
+};
 
 const GLOSSARY: { term: string; explanation: string }[] = [
   {
@@ -133,6 +168,11 @@ export default function CtcCalculator() {
   const [oldRegimeInputs, setOldRegimeInputs] = useState<OldRegimeInputs>(DEFAULT_OLD_REGIME_INPUTS);
   const [showAdvanced, setShowAdvanced] = useState(false);
 
+  const [uploadStatus, setUploadStatus] = useState<"idle" | "parsing" | "ready">("idle");
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [fileName, setFileName] = useState<string | null>(null);
+  const [parsedFields, setParsedFields] = useState<ParsedOfferLetterFields>(EMPTY_PARSED_FIELDS);
+
   const breakdown = useMemo(
     () => computeCtcBreakdown(ctcLakhs * 100000, assumptions, regime, oldRegimeInputs),
     [ctcLakhs, assumptions, regime, oldRegimeInputs],
@@ -145,6 +185,42 @@ export default function CtcCalculator() {
   function updateOldRegimeInput<K extends keyof OldRegimeInputs>(key: K, value: OldRegimeInputs[K]) {
     setOldRegimeInputs((prev) => ({ ...prev, [key]: value }));
   }
+
+  function updateParsedField<K extends keyof ParsedOfferLetterFields>(key: K, value: number) {
+    setParsedFields((prev) => ({ ...prev, [key]: value > 0 ? value : null }));
+  }
+
+  async function handleFileSelected(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setFileName(file.name);
+    setUploadStatus("parsing");
+    setUploadError(null);
+
+    try {
+      const text = await extractTextFromPdf(file);
+      if (text.trim().length < 20) {
+        setUploadError(
+          "Couldn't find readable text in this PDF — it may be a scanned image rather than a real document. You can still enter your figures below by hand.",
+        );
+        setParsedFields(EMPTY_PARSED_FIELDS);
+      } else {
+        setParsedFields(parseOfferLetterText(text));
+      }
+    } catch (err) {
+      console.error("Offer letter parsing failed:", err);
+      setUploadError("Couldn't read this file — make sure it's a valid PDF, then try again.");
+      setParsedFields(EMPTY_PARSED_FIELDS);
+    } finally {
+      setUploadStatus("ready");
+    }
+  }
+
+  const comparisons = useMemo(
+    () => (uploadStatus === "ready" ? compareOfferLetterFields(parsedFields, breakdown) : []),
+    [uploadStatus, parsedFields, breakdown],
+  );
 
   return (
     <div className="mt-10">
@@ -495,6 +571,73 @@ export default function CtcCalculator() {
             : "Assumes the New Tax Regime (FY 2025-26 slabs — the default regime since most offer letters use it unless you opt out)."}{" "}
           This is meant to build intuition about how CTC splits, not replace your offer letter or a CA.
         </p>
+      </div>
+
+      <div className="mt-8 rounded-2xl border-2 border-line bg-white p-6 sm:p-8">
+        <h2 className="font-display text-2xl font-bold">Validate your actual offer letter</h2>
+        <p className="mt-2 text-sm opacity-70">
+          Upload your offer letter or CTC breakup (PDF) and compare its actual figures against the
+          estimate above — anything well outside the typical range gets flagged so you know exactly
+          what to ask HR about.
+        </p>
+        <p className="mt-2 text-xs font-semibold text-sky-700">
+          Everything happens right here in your browser — the file is read locally and is never
+          uploaded to CareerZeta or anyone else.
+        </p>
+
+        <label className="mt-5 flex w-fit cursor-pointer items-center gap-3 rounded-lg border-2 border-dashed border-line bg-slate-50 px-5 py-4 text-sm font-semibold hover:border-sky-400">
+          <input type="file" accept="application/pdf" onChange={handleFileSelected} className="hidden" />
+          {uploadStatus === "parsing" ? "Reading your PDF…" : fileName ? `📄 ${fileName}` : "Choose a PDF to upload"}
+        </label>
+
+        {uploadError && (
+          <p className="mt-4 rounded-lg border-2 border-amber-300 bg-amber-50 p-3 text-sm text-amber-800">
+            {uploadError}
+          </p>
+        )}
+
+        {uploadStatus === "ready" && (
+          <>
+            <h3 className="mt-6 text-xs font-bold tracking-wide uppercase opacity-60">
+              Review the figures found (edit anything that&apos;s missing or wrong)
+            </h3>
+            <div className="mt-3 grid grid-cols-1 gap-5 rounded-xl border-2 border-line bg-slate-50 p-5 sm:grid-cols-2">
+              {(Object.keys(FIELD_LABELS) as (keyof ParsedOfferLetterFields)[]).map((key) => (
+                <NumberField
+                  key={key}
+                  label={FIELD_LABELS[key]}
+                  value={parsedFields[key] ?? 0}
+                  onChange={(v) => updateParsedField(key, v)}
+                  suffix="₹/year"
+                  step={1000}
+                />
+              ))}
+            </div>
+
+            <h3 className="mt-6 text-xs font-bold tracking-wide uppercase opacity-60">
+              How it compares to the estimate above
+            </h3>
+            <div className="mt-3 flex flex-col divide-y divide-line/60 overflow-hidden rounded-xl border-2 border-line text-sm">
+              {comparisons.map((c) => (
+                <div key={c.key} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+                  <span className="font-semibold">{c.label}</span>
+                  <div className="flex items-center gap-4 text-xs">
+                    <span className="opacity-60">
+                      Yours: {c.documentValue !== null ? formatInr(c.documentValue) : "—"}
+                    </span>
+                    <span className="opacity-60">Estimate: {formatInr(c.estimateValue)}</span>
+                    <span className={`font-bold ${STATUS_STYLE[c.status]}`}>{STATUS_LABEL[c.status]}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <p className="mt-2 text-xs leading-relaxed opacity-60">
+              &quot;Recheck with HR&quot; just means that figure is far from what&apos;s typical for your
+              CTC — not necessarily wrong. Every employer structures pay differently, so use this as a
+              prompt to ask, not a verdict.
+            </p>
+          </>
+        )}
       </div>
 
       <div className="mt-12">
