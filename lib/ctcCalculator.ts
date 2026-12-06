@@ -1,9 +1,16 @@
 /**
- * Breaks an annual CTC down into Gross Salary and In-Hand (take-home) pay
- * — the exact confusion this tool exists to clear up. No company publishes
- * its CTC structure the same way, so this works off commonly-used industry
+ * Breaks a CTC down into Gross Salary and In-Hand (take-home) pay — the
+ * exact confusion this tool exists to clear up. No company publishes its
+ * CTC structure the same way, so this works off commonly-used industry
  * defaults (shown and editable as "Advanced assumptions" in the UI) rather
  * than claiming to match any specific employer's payslip exactly.
+ *
+ * The one thing actually typed in is Fixed CTC, not Total CTC — Variable
+ * Pay sits on top of it (as a % of Fixed, or a flat ₹ amount), and Total
+ * CTC is computed as Fixed + Variable. This matches how offer letters
+ * actually phrase it ("20% variable" means 20% of Fixed, added on top),
+ * rather than deriving Fixed by subtracting a guessed Variable share out
+ * of an already-known total.
  *
  * Supports both tax regimes. New Regime (the default since FY 2023-24,
  * and what most offer letters assume unless you opt out) uses FY 2025-26
@@ -16,13 +23,25 @@
 
 export type TaxRegime = "new" | "old";
 
+/**
+ * How Variable Pay is specified — offer letters do this either way.
+ * "percent_of_fixed" (the common case): Variable is quoted as a % on top of
+ * Fixed CTC (e.g. "20% variable" means Variable = 20% × Fixed, added on
+ * top — Total CTC = Fixed × 1.2). "absolute": Variable is a flat rupee
+ * figure instead of a percentage.
+ */
+export type VariablePayMode = "percent_of_fixed" | "absolute";
+
 export type CtcAssumptions = {
-  /** Basic salary as a fraction of CTC (excluding any bonus/variable component). Industry-common range: 35–50%. */
+  /** Basic salary as a fraction of Fixed CTC. Industry-common range: 35–50%. */
   basicPercentOfCtc: number;
   /** HRA as a fraction of Basic. Common range: 40% (non-metro) to 50% (metro). */
   hraPercentOfBasic: number;
-  /** Variable Pay / performance bonus as a fraction of CTC — not guaranteed like the rest of CTC, since it's contingent on performance rating and company policy. 0 if the whole CTC is fixed. */
-  bonusPercentOfCtc: number;
+  variablePayMode: VariablePayMode;
+  /** Used when variablePayMode is "percent_of_fixed" — Variable as a fraction of Fixed CTC. */
+  variablePercentOfFixed: number;
+  /** Used when variablePayMode is "absolute" — Variable as a flat ₹/year figure. */
+  variableAbsoluteAnnual: number;
   /** Whether employer PF is computed on Basic capped at the statutory ₹15,000/month wage ceiling, rather than actual Basic. */
   employerPfCapped: boolean;
   /** Whether gratuity accrual is included as a CTC component (standard for most offer letters). */
@@ -36,7 +55,9 @@ export type CtcAssumptions = {
 export const DEFAULT_ASSUMPTIONS: CtcAssumptions = {
   basicPercentOfCtc: 0.4,
   hraPercentOfBasic: 0.5,
-  bonusPercentOfCtc: 0,
+  variablePayMode: "percent_of_fixed",
+  variablePercentOfFixed: 0,
+  variableAbsoluteAnnual: 0,
   employerPfCapped: false,
   includeGratuity: true,
   professionalTaxAnnual: 2400,
@@ -62,7 +83,10 @@ export const DEFAULT_OLD_REGIME_INPUTS: OldRegimeInputs = {
 };
 
 export type CtcBreakdown = {
+  /** Total CTC — Fixed + Variable (at 100% achievement). Computed, not the input: Fixed CTC is what's actually typed in. */
   annualCtc: number;
+  /** Fixed CTC — the guaranteed input figure everything else (Basic, HRA, employer PF, gratuity) is a % of. */
+  annualFixedCtc: number;
   annualBonus: number;
   annualBasic: number;
   annualHra: number;
@@ -70,6 +94,8 @@ export type CtcBreakdown = {
   annualEmployerPf: number;
   annualGratuity: number;
   annualGrossSalary: number;
+  /** Basic + HRA + Special Allowance only, no Variable Pay — the Fixed-CTC side of Gross Salary, used to show Fixed CTC adding up on its own before Variable is layered on top. */
+  annualFixedGrossSalary: number;
   annualEmployeePf: number;
   annualProfessionalTax: number;
   /** Annual standard deduction applied (₹75,000 New Regime, ₹50,000 Old Regime). */
@@ -185,6 +211,7 @@ function computeHraExemption(
 function emptyBreakdown(): CtcBreakdown {
   return {
     annualCtc: 0,
+    annualFixedCtc: 0,
     annualBonus: 0,
     annualBasic: 0,
     annualHra: 0,
@@ -192,6 +219,7 @@ function emptyBreakdown(): CtcBreakdown {
     annualEmployerPf: 0,
     annualGratuity: 0,
     annualGrossSalary: 0,
+    annualFixedGrossSalary: 0,
     annualEmployeePf: 0,
     annualProfessionalTax: 0,
     standardDeduction: 0,
@@ -211,19 +239,26 @@ function emptyBreakdown(): CtcBreakdown {
 }
 
 export function computeCtcBreakdown(
-  annualCtc: number,
+  annualFixedCtc: number,
   assumptions: CtcAssumptions = DEFAULT_ASSUMPTIONS,
   regime: TaxRegime = "new",
   oldRegimeInputs: OldRegimeInputs = DEFAULT_OLD_REGIME_INPUTS,
 ): CtcBreakdown {
-  if (!Number.isFinite(annualCtc) || annualCtc <= 0) {
+  if (!Number.isFinite(annualFixedCtc) || annualFixedCtc <= 0) {
     return emptyBreakdown();
   }
 
-  const annualBonus = annualCtc * assumptions.bonusPercentOfCtc;
-  const ctcExcludingBonus = annualCtc - annualBonus;
+  // Variable sits on top of Fixed CTC, not carved out of a quoted total —
+  // "20% variable" means 20% of Fixed, added on top, which is how offer
+  // letters actually phrase it (Total CTC = Fixed + Variable), not Fixed
+  // derived by subtracting Variable out of an already-known total.
+  const annualBonus =
+    assumptions.variablePayMode === "absolute"
+      ? Math.max(assumptions.variableAbsoluteAnnual, 0)
+      : annualFixedCtc * assumptions.variablePercentOfFixed;
+  const annualCtc = annualFixedCtc + annualBonus;
 
-  const annualBasic = ctcExcludingBonus * assumptions.basicPercentOfCtc;
+  const annualBasic = annualFixedCtc * assumptions.basicPercentOfCtc;
   const annualHra = annualBasic * assumptions.hraPercentOfBasic;
 
   const pfWageBaseAnnual = assumptions.employerPfCapped
@@ -232,7 +267,7 @@ export function computeCtcBreakdown(
   const annualEmployerPf = pfWageBaseAnnual * PF_RATE;
   const annualGratuity = assumptions.includeGratuity ? annualBasic * GRATUITY_RATE : 0;
 
-  const remainingForAllowances = ctcExcludingBonus - annualEmployerPf - annualGratuity;
+  const remainingForAllowances = annualFixedCtc - annualEmployerPf - annualGratuity;
   let annualSpecialAllowance = remainingForAllowances - annualBasic - annualHra;
 
   let warning: string | null = null;
@@ -287,6 +322,7 @@ export function computeCtcBreakdown(
 
   return {
     annualCtc,
+    annualFixedCtc,
     annualBonus,
     annualBasic,
     annualHra,
@@ -294,6 +330,7 @@ export function computeCtcBreakdown(
     annualEmployerPf,
     annualGratuity,
     annualGrossSalary,
+    annualFixedGrossSalary: fixedGrossSalary,
     annualEmployeePf,
     annualProfessionalTax,
     standardDeduction,

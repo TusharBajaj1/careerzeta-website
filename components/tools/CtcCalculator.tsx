@@ -49,14 +49,24 @@ const STATUS_STYLE: Record<FieldComparison["status"], string> = {
 
 const GLOSSARY: { term: string; explanation: string }[] = [
   {
-    term: "CTC (Cost to Company)",
+    term: "Fixed CTC",
     explanation:
-      "Everything it costs the company to employ you for a year — not just what lands in your bank account. It includes your actual salary plus things the company pays on your behalf (like its own PF contribution and gratuity) that you never see monthly.",
+      "The guaranteed part of what it costs the company to employ you — not just what lands in your bank account, but also things the company pays on your behalf (like its own PF contribution and gratuity) that you never see monthly. Everything here is worked out as a % of this figure.",
+  },
+  {
+    term: "Variable Pay / Bonus",
+    explanation:
+      "Extra pay on top of Fixed CTC, tied to your performance rating — usually quoted as a % of Fixed CTC (e.g. \"20% variable\" means 20% of Fixed, added on top), sometimes as a flat amount instead. Not guaranteed the way Fixed CTC is.",
+  },
+  {
+    term: "Total CTC (Cost to Company)",
+    explanation:
+      "Fixed CTC + Variable Pay, assuming the Variable is paid out in full — the headline number you'll usually see quoted in an offer. It's everything it costs the company to employ you, not just what lands in your bank account.",
   },
   {
     term: "Gross Salary",
     explanation:
-      "CTC minus the employer-only pieces (employer PF, gratuity). This is the salary actually paid out to you before any deductions — what your payslip's \"Gross Earnings\" line usually shows.",
+      "Total CTC minus the employer-only pieces (employer PF, gratuity). This is the salary actually paid out to you before any deductions — what your payslip's \"Gross Earnings\" line usually shows.",
   },
   {
     term: "In-Hand / Net Salary",
@@ -180,7 +190,7 @@ function ToggleField({
 }
 
 export default function CtcCalculator() {
-  const [ctcLakhs, setCtcLakhs] = useState(12);
+  const [fixedCtcLakhs, setFixedCtcLakhs] = useState(12);
   const [assumptions, setAssumptions] = useState<CtcAssumptions>(DEFAULT_ASSUMPTIONS);
   const [regime, setRegime] = useState<TaxRegime>("new");
   const [oldRegimeInputs, setOldRegimeInputs] = useState<OldRegimeInputs>(DEFAULT_OLD_REGIME_INPUTS);
@@ -192,8 +202,8 @@ export default function CtcCalculator() {
   const [parsedFields, setParsedFields] = useState<ParsedOfferLetterFields>(EMPTY_PARSED_FIELDS);
 
   const breakdown = useMemo(
-    () => computeCtcBreakdown(ctcLakhs * 100000, assumptions, regime, oldRegimeInputs),
-    [ctcLakhs, assumptions, regime, oldRegimeInputs],
+    () => computeCtcBreakdown(fixedCtcLakhs * 100000, assumptions, regime, oldRegimeInputs),
+    [fixedCtcLakhs, assumptions, regime, oldRegimeInputs],
   );
 
   function updateAssumption<K extends keyof CtcAssumptions>(key: K, value: CtcAssumptions[K]) {
@@ -244,35 +254,74 @@ export default function CtcCalculator() {
     <div className="mt-10">
       <div className="rounded-2xl border-2 border-line bg-white p-6 sm:p-8">
         <label className="flex flex-col gap-1.5">
-          <span className="text-sm font-bold tracking-wide uppercase opacity-60">Annual CTC</span>
+          <span className="text-sm font-bold tracking-wide uppercase opacity-60">Annual Fixed CTC</span>
           <div className="flex items-center gap-3">
             <input
               type="text"
               inputMode="decimal"
-              value={Number.isFinite(ctcLakhs) ? ctcLakhs : ""}
-              onChange={(e) => setCtcLakhs(parseNumericInput(e.target.value))}
+              value={Number.isFinite(fixedCtcLakhs) ? fixedCtcLakhs : ""}
+              onChange={(e) => setFixedCtcLakhs(parseNumericInput(e.target.value))}
               className="w-40 rounded-lg border-2 border-line bg-white px-4 py-3 font-display text-2xl font-bold outline-none focus:border-sky-400"
             />
             <span className="text-lg font-semibold opacity-60">Lakhs / year (LPA)</span>
           </div>
+          <p className="text-xs opacity-60">
+            The guaranteed part of your pay — everything else here (Basic, HRA, PF, gratuity) is
+            worked out as a % of this, not of a total CTC that already includes Variable Pay.
+          </p>
         </label>
 
-        <div className="mt-6 max-w-xs">
-          <NumberField
-            label="Variable Pay / Bonus (% of CTC)"
-            value={Math.round(assumptions.bonusPercentOfCtc * 100)}
-            onChange={(v) => updateAssumption("bonusPercentOfCtc", v / 100)}
-            suffix="%"
-            max={100}
-          />
-          <p className="mt-1.5 text-xs opacity-60">
+        <div className="mt-6 max-w-sm">
+          <span className="text-sm font-bold tracking-wide uppercase opacity-60">Variable Pay / Bonus</span>
+          <div className="mt-2 inline-flex rounded-lg border-2 border-line p-1">
+            <button
+              type="button"
+              onClick={() => updateAssumption("variablePayMode", "percent_of_fixed")}
+              className={`rounded-md px-4 py-2 text-sm font-bold transition ${
+                assumptions.variablePayMode === "percent_of_fixed"
+                  ? "bg-sky-400 text-slate-900"
+                  : "opacity-60 hover:opacity-100"
+              }`}
+            >
+              % of Fixed
+            </button>
+            <button
+              type="button"
+              onClick={() => updateAssumption("variablePayMode", "absolute")}
+              className={`rounded-md px-4 py-2 text-sm font-bold transition ${
+                assumptions.variablePayMode === "absolute" ? "bg-sky-400 text-slate-900" : "opacity-60 hover:opacity-100"
+              }`}
+            >
+              Absolute Amount
+            </button>
+          </div>
+
+          <div className="mt-3">
+            {assumptions.variablePayMode === "percent_of_fixed" ? (
+              <NumberField
+                label="Variable Pay (% of Fixed CTC)"
+                value={Math.round(assumptions.variablePercentOfFixed * 100)}
+                onChange={(v) => updateAssumption("variablePercentOfFixed", v / 100)}
+                suffix="%"
+              />
+            ) : (
+              <NumberField
+                label="Variable Pay (₹/year)"
+                value={assumptions.variableAbsoluteAnnual}
+                onChange={(v) => updateAssumption("variableAbsoluteAnnual", v)}
+                suffix="₹/year"
+              />
+            )}
+          </div>
+
+          <p className="mt-2 text-xs opacity-60">
             Performance-linked, not guaranteed — paid per your company&apos;s appraisal cycle (usually
             annual or half-yearly), not every month.
           </p>
           {breakdown.annualBonus > 0 && (
             <p className="mt-2 text-sm font-semibold">
-              Fixed: {formatInr(breakdown.annualCtc - breakdown.annualBonus)} + Variable:{" "}
-              {formatInr(breakdown.annualBonus)} / year
+              Fixed: {formatInr(breakdown.annualFixedCtc)} + Variable: {formatInr(breakdown.annualBonus)} = Total
+              CTC: {formatInr(breakdown.annualCtc)} / year
             </p>
           )}
         </div>
@@ -335,7 +384,11 @@ export default function CtcCalculator() {
         </div>
 
         <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <SummaryCard label="Cost to Company" sub="what it costs to employ you" annual={breakdown.annualCtc} />
+          <SummaryCard
+            label="Total CTC"
+            sub="what it costs to employ you, incl. Variable Pay"
+            annual={breakdown.annualCtc}
+          />
           <SummaryCard label="Gross Salary" sub="paid out before deductions" annual={breakdown.annualGrossSalary} />
           <SummaryCard
             label="In-Hand Salary"
@@ -383,17 +436,10 @@ export default function CtcCalculator() {
               caption="Whatever's left over — flexible, and fully taxable."
               value={breakdown.annualSpecialAllowance}
             />
-            {breakdown.annualBonus > 0 && (
-              <BreakdownRow
-                label="Variable Pay (Bonus)"
-                caption="Linked to your performance rating — not guaranteed."
-                value={breakdown.annualBonus}
-              />
-            )}
             <BreakdownRow
-              label="Gross Salary"
-              caption="What's actually paid out to you, before any deductions."
-              value={breakdown.annualGrossSalary}
+              label="Fixed Gross Salary"
+              caption="Basic + HRA + Special Allowance — paid out before deductions, no Variable Pay yet."
+              value={breakdown.annualFixedGrossSalary}
               bold
             />
             <BreakdownRow
@@ -409,8 +455,22 @@ export default function CtcCalculator() {
               muted
             />
             <BreakdownRow
-              label="Cost to Company (CTC)"
-              caption="The full cost of employing you — not what you take home."
+              label="Fixed CTC"
+              caption="What you typed in above — the guaranteed cost of employing you."
+              value={breakdown.annualFixedCtc}
+              bold
+            />
+            {breakdown.annualBonus > 0 && (
+              <BreakdownRow
+                label="+ Variable Pay (Bonus)"
+                caption="Linked to your performance rating — not guaranteed, sits on top of Fixed CTC."
+                value={breakdown.annualBonus}
+                muted
+              />
+            )}
+            <BreakdownRow
+              label="Total CTC"
+              caption="The full cost of employing you, including Variable Pay at 100% — not what you take home."
               value={breakdown.annualCtc}
               bold
             />
@@ -420,7 +480,12 @@ export default function CtcCalculator() {
             How your income tax is computed ({regime === "old" ? "Old Regime" : "New Regime"})
           </h3>
           <div className="mt-3 flex flex-col divide-y divide-line/60 overflow-hidden rounded-xl border-2 border-line text-sm">
-            <BreakdownRow label="Gross Salary" value={breakdown.annualGrossSalary} bold />
+            <BreakdownRow
+              label="Gross Salary"
+              caption="Fixed Gross Salary + Variable Pay — tax is computed on the combined total, not Fixed alone."
+              value={breakdown.annualGrossSalary}
+              bold
+            />
             <BreakdownRow
               label="− Standard Deduction"
               caption="A flat amount excluded from tax automatically — no proof or receipts needed."
@@ -536,7 +601,7 @@ export default function CtcCalculator() {
           {showAdvanced && (
             <div className="mt-5 grid grid-cols-1 gap-5 rounded-xl border-2 border-line bg-slate-50 p-5 sm:grid-cols-2">
               <NumberField
-                label="Basic Salary (% of CTC)"
+                label="Basic Salary (% of Fixed CTC)"
                 value={Math.round(assumptions.basicPercentOfCtc * 100)}
                 onChange={(v) => updateAssumption("basicPercentOfCtc", v / 100)}
                 suffix="%"
