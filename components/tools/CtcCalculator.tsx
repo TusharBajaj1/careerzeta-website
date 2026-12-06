@@ -2,7 +2,15 @@
 
 import { useMemo, useState } from "react";
 
-import { computeCtcBreakdown, DEFAULT_ASSUMPTIONS, formatInr, type CtcAssumptions } from "@/lib/ctcCalculator";
+import {
+  computeCtcBreakdown,
+  DEFAULT_ASSUMPTIONS,
+  DEFAULT_OLD_REGIME_INPUTS,
+  formatInr,
+  type CtcAssumptions,
+  type OldRegimeInputs,
+  type TaxRegime,
+} from "@/lib/ctcCalculator";
 
 const GLOSSARY: { term: string; explanation: string }[] = [
   {
@@ -44,6 +52,19 @@ const GLOSSARY: { term: string; explanation: string }[] = [
     term: "Gratuity",
     explanation:
       "A lump sum the company owes you only if you complete 5+ years there. It's included in your CTC as a yearly accrual, but you never see it in any monthly payslip — only on exit.",
+  },
+];
+
+const OLD_REGIME_GLOSSARY: { term: string; explanation: string }[] = [
+  {
+    term: "HRA Exemption",
+    explanation:
+      "Only under the Old Regime: part of your HRA can be excluded from taxable income — the least of (a) the HRA you actually receive, (b) rent paid minus 10% of Basic, and (c) 50%/40% of Basic for a metro/non-metro city. Pay less rent than that formula implies, and your exemption (and tax saving) shrinks accordingly.",
+  },
+  {
+    term: "80C / 80D Deductions",
+    explanation:
+      "Investments and payments the Old Regime lets you deduct before computing tax — Section 80C covers PF, ELSS, PPF, insurance and home loan principal up to ₹1,50,000/year; Section 80D covers health insurance premiums up to ₹25,000/year. Neither applies under the New Regime.",
   },
 ];
 
@@ -108,15 +129,21 @@ function ToggleField({
 export default function CtcCalculator() {
   const [ctcLakhs, setCtcLakhs] = useState(12);
   const [assumptions, setAssumptions] = useState<CtcAssumptions>(DEFAULT_ASSUMPTIONS);
+  const [regime, setRegime] = useState<TaxRegime>("new");
+  const [oldRegimeInputs, setOldRegimeInputs] = useState<OldRegimeInputs>(DEFAULT_OLD_REGIME_INPUTS);
   const [showAdvanced, setShowAdvanced] = useState(false);
 
   const breakdown = useMemo(
-    () => computeCtcBreakdown(ctcLakhs * 100000, assumptions),
-    [ctcLakhs, assumptions],
+    () => computeCtcBreakdown(ctcLakhs * 100000, assumptions, regime, oldRegimeInputs),
+    [ctcLakhs, assumptions, regime, oldRegimeInputs],
   );
 
   function updateAssumption<K extends keyof CtcAssumptions>(key: K, value: CtcAssumptions[K]) {
     setAssumptions((prev) => ({ ...prev, [key]: value }));
+  }
+
+  function updateOldRegimeInput<K extends keyof OldRegimeInputs>(key: K, value: OldRegimeInputs[K]) {
+    setOldRegimeInputs((prev) => ({ ...prev, [key]: value }));
   }
 
   return (
@@ -136,6 +163,63 @@ export default function CtcCalculator() {
             <span className="text-lg font-semibold opacity-60">Lakhs / year (LPA)</span>
           </div>
         </label>
+
+        <div className="mt-6">
+          <span className="text-sm font-bold tracking-wide uppercase opacity-60">Tax Regime</span>
+          <div className="mt-2 inline-flex rounded-lg border-2 border-line p-1">
+            <button
+              type="button"
+              onClick={() => setRegime("new")}
+              className={`rounded-md px-4 py-2 text-sm font-bold transition ${
+                regime === "new" ? "bg-sky-400 text-slate-900" : "opacity-60 hover:opacity-100"
+              }`}
+            >
+              New Regime
+            </button>
+            <button
+              type="button"
+              onClick={() => setRegime("old")}
+              className={`rounded-md px-4 py-2 text-sm font-bold transition ${
+                regime === "old" ? "bg-sky-400 text-slate-900" : "opacity-60 hover:opacity-100"
+              }`}
+            >
+              Old Regime
+            </button>
+          </div>
+
+          {regime === "old" && (
+            <div className="mt-4 grid grid-cols-1 gap-5 rounded-xl border-2 border-line bg-slate-50 p-5 sm:grid-cols-2">
+              <NumberField
+                label="Monthly Rent Paid"
+                value={oldRegimeInputs.monthlyRentPaid}
+                onChange={(v) => updateOldRegimeInput("monthlyRentPaid", v)}
+                suffix="₹/month"
+                step={500}
+              />
+              <NumberField
+                label="Section 80C Investments"
+                value={oldRegimeInputs.section80C}
+                onChange={(v) => updateOldRegimeInput("section80C", v)}
+                suffix="₹/year, max 1,50,000"
+                step={5000}
+                max={150000}
+              />
+              <NumberField
+                label="Section 80D Health Insurance"
+                value={oldRegimeInputs.section80D}
+                onChange={(v) => updateOldRegimeInput("section80D", v)}
+                suffix="₹/year, max 25,000"
+                step={1000}
+                max={25000}
+              />
+              <ToggleField
+                label="I live in a metro city (Delhi, Mumbai, Chennai or Kolkata)"
+                checked={oldRegimeInputs.isMetroCity}
+                onChange={(v) => updateOldRegimeInput("isMetroCity", v)}
+              />
+            </div>
+          )}
+        </div>
 
         <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
           <SummaryCard label="Cost to Company" sub="what it costs to employ you" annual={breakdown.annualCtc} />
@@ -165,6 +249,22 @@ export default function CtcCalculator() {
             <BreakdownRow label="+ Employer PF Contribution" value={breakdown.annualEmployerPf} muted />
             <BreakdownRow label="+ Gratuity" value={breakdown.annualGratuity} muted />
             <BreakdownRow label="Cost to Company (CTC)" value={breakdown.annualCtc} bold />
+          </div>
+
+          <h3 className="mt-6 text-xs font-bold tracking-wide uppercase opacity-60">
+            How your income tax is computed ({regime === "old" ? "Old Regime" : "New Regime"})
+          </h3>
+          <div className="mt-3 flex flex-col divide-y divide-line/60 overflow-hidden rounded-xl border-2 border-line text-sm">
+            <BreakdownRow label="Gross Salary" value={breakdown.annualGrossSalary} bold />
+            <BreakdownRow label="− Standard Deduction" value={breakdown.standardDeduction} muted negative />
+            {regime === "old" && (
+              <>
+                <BreakdownRow label="− HRA Exemption" value={breakdown.hraExemption} muted negative />
+                <BreakdownRow label="− 80C + 80D Deductions" value={breakdown.otherDeductions} muted negative />
+              </>
+            )}
+            <BreakdownRow label="Taxable Income" value={breakdown.annualTaxableIncome} bold />
+            <BreakdownRow label="Income Tax Payable (incl. cess)" value={breakdown.annualIncomeTax} bold />
           </div>
 
           <div className="mt-5 flex flex-col divide-y divide-line/60 overflow-hidden rounded-xl border-2 border-line text-sm">
@@ -249,17 +349,19 @@ export default function CtcCalculator() {
         </div>
 
         <p className="mt-6 text-xs leading-relaxed opacity-60">
-          Assumes the New Tax Regime (FY 2025-26 slabs — the default regime since most offer letters
-          use it unless you opt out), and typical Basic/HRA/PF conventions, not any specific
-          employer&apos;s actual policy. Your real payslip may differ — this is meant to build intuition,
-          not replace your offer letter or a CA.
+          {regime === "old"
+            ? "Assumes the Old Tax Regime, with the HRA/80C/80D details you entered above — the HRA exemption in particular depends heavily on actual rent paid, so adjust it to match your situation."
+            : "Assumes the New Tax Regime (FY 2025-26 slabs — the default regime since most offer letters use it unless you opt out)."}{" "}
+          Also assumes typical Basic/HRA/PF conventions, not any specific employer&apos;s actual
+          policy. Your real payslip may differ — this is meant to build intuition, not replace your
+          offer letter or a CA.
         </p>
       </div>
 
       <div className="mt-12">
         <h2 className="font-display text-2xl font-bold">What do these terms actually mean?</h2>
         <div className="mt-6 flex flex-col gap-6">
-          {GLOSSARY.map((g) => (
+          {[...GLOSSARY, ...(regime === "old" ? OLD_REGIME_GLOSSARY : [])].map((g) => (
             <div key={g.term}>
               <h3 className="font-display text-base font-bold text-sky-700">{g.term}</h3>
               <p className="mt-1 text-[15px] leading-relaxed opacity-80">{g.explanation}</p>

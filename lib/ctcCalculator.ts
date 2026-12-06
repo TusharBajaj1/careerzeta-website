@@ -5,13 +5,16 @@
  * defaults (shown and editable as "Advanced assumptions" in the UI) rather
  * than claiming to match any specific employer's payslip exactly.
  *
- * Tax is computed under the New Tax Regime only (the default regime since
- * FY 2023-24, and what most offer letters assume unless you opt out),
- * using FY 2025-26 slabs. The Old Regime isn't modeled — it depends on
- * rent actually paid, 80C investments, etc., which this tool doesn't
- * collect — so an Old Regime take-home would need different inputs
- * entirely rather than just a toggle here.
+ * Supports both tax regimes. New Regime (the default since FY 2023-24,
+ * and what most offer letters assume unless you opt out) uses FY 2025-26
+ * slabs and needs no extra input. Old Regime still has real adopters —
+ * mainly whoever's HRA exemption + 80C/80D investments beat the New
+ * Regime's flat slabs — so it takes three extra inputs (rent paid, metro
+ * city, investments) to compute the one deduction (HRA exemption) that
+ * can't be guessed from the CTC alone.
  */
+
+export type TaxRegime = "new" | "old";
 
 export type CtcAssumptions = {
   /** Basic salary as a fraction of CTC (excluding any bonus/variable component). Industry-common range: 35–50%. */
@@ -40,6 +43,24 @@ export const DEFAULT_ASSUMPTIONS: CtcAssumptions = {
   employeePfOptOut: false,
 };
 
+/** Only meaningful when regime === "old" — the New Regime doesn't use any of these. */
+export type OldRegimeInputs = {
+  monthlyRentPaid: number;
+  /** Metro (Delhi/Mumbai/Chennai/Kolkata) gets a 50%-of-Basic HRA exemption ceiling; everywhere else, 40%. */
+  isMetroCity: boolean;
+  /** Section 80C investments/contributions (PF, ELSS, PPF, insurance, home loan principal, etc.), capped at ₹1,50,000. */
+  section80C: number;
+  /** Section 80D health insurance premium, capped at ₹25,000. */
+  section80D: number;
+};
+
+export const DEFAULT_OLD_REGIME_INPUTS: OldRegimeInputs = {
+  monthlyRentPaid: 15000,
+  isMetroCity: true,
+  section80C: 150000,
+  section80D: 0,
+};
+
 export type CtcBreakdown = {
   annualCtc: number;
   annualBonus: number;
@@ -51,6 +72,13 @@ export type CtcBreakdown = {
   annualGrossSalary: number;
   annualEmployeePf: number;
   annualProfessionalTax: number;
+  /** Annual standard deduction applied (₹75,000 New Regime, ₹50,000 Old Regime). */
+  standardDeduction: number;
+  /** Old Regime only — 0 under New Regime, where HRA is fully taxable. */
+  hraExemption: number;
+  /** Old Regime only — 80C + 80D, each already capped. 0 under New Regime, where neither applies. */
+  otherDeductions: number;
+  annualTaxableIncome: number;
   annualIncomeTax: number;
   annualInHand: number;
   monthlyCtc: number;
@@ -65,11 +93,15 @@ const PF_RATE = 0.12;
 /** 15 days' wage per year of service ÷ 26 working days/month, expressed as a fraction of annual Basic — the standard CTC-inclusion approximation. */
 const GRATUITY_RATE = 15 / 26 / 12;
 
-const STANDARD_DEDUCTION = 75000;
-/** Section 87A rebate: taxable income at or below this is fully rebated to nil tax (New Regime, FY 2025-26). */
-const REBATE_THRESHOLD = 1200000;
+const SECTION_80C_CAP = 150000;
+const SECTION_80D_CAP = 25000;
 
-const NEW_REGIME_SLABS: { upTo: number; rate: number }[] = [
+type Slab = { upTo: number; rate: number };
+
+const NEW_REGIME_STANDARD_DEDUCTION = 75000;
+/** Section 87A rebate: taxable income at or below this is fully rebated to nil tax (New Regime, FY 2025-26). */
+const NEW_REGIME_REBATE_THRESHOLD = 1200000;
+const NEW_REGIME_SLABS: Slab[] = [
   { upTo: 400000, rate: 0 },
   { upTo: 800000, rate: 0.05 },
   { upTo: 1200000, rate: 0.1 },
@@ -79,10 +111,20 @@ const NEW_REGIME_SLABS: { upTo: number; rate: number }[] = [
   { upTo: Infinity, rate: 0.3 },
 ];
 
-function slabTax(taxableIncome: number): number {
+const OLD_REGIME_STANDARD_DEDUCTION = 50000;
+/** Section 87A rebate: taxable income at or below this is fully rebated to nil tax (Old Regime). */
+const OLD_REGIME_REBATE_THRESHOLD = 500000;
+const OLD_REGIME_SLABS: Slab[] = [
+  { upTo: 250000, rate: 0 },
+  { upTo: 500000, rate: 0.05 },
+  { upTo: 1000000, rate: 0.2 },
+  { upTo: Infinity, rate: 0.3 },
+];
+
+function slabTax(taxableIncome: number, slabs: Slab[]): number {
   let tax = 0;
   let lastLimit = 0;
-  for (const slab of NEW_REGIME_SLABS) {
+  for (const slab of slabs) {
     if (taxableIncome <= lastLimit) break;
     tax += (Math.min(taxableIncome, slab.upTo) - lastLimit) * slab.rate;
     lastLimit = slab.upTo;
@@ -90,7 +132,9 @@ function slabTax(taxableIncome: number): number {
   return tax;
 }
 
-function surchargeRate(taxableIncome: number): number {
+/** New Regime caps surcharge at 25% (no 37% slab). Old Regime keeps the full 37% slab above ₹5Cr. */
+function surchargeRate(taxableIncome: number, regime: TaxRegime): number {
+  if (regime === "old" && taxableIncome > 50000000) return 0.37;
   if (taxableIncome > 20000000) return 0.25;
   if (taxableIncome > 10000000) return 0.15;
   if (taxableIncome > 5000000) return 0.1;
@@ -98,42 +142,67 @@ function surchargeRate(taxableIncome: number): number {
 }
 
 /** Slab tax, Section 87A rebate + marginal relief, surcharge, then 4% cess — in that order. */
-function computeIncomeTax(taxableIncome: number): number {
+function computeIncomeTax(taxableIncome: number, regime: TaxRegime): number {
   if (taxableIncome <= 0) return 0;
 
-  const baseTax = slabTax(taxableIncome);
-  const taxAfterRebate =
-    taxableIncome <= REBATE_THRESHOLD ? 0 : Math.min(baseTax, taxableIncome - REBATE_THRESHOLD);
+  const slabs = regime === "old" ? OLD_REGIME_SLABS : NEW_REGIME_SLABS;
+  const rebateThreshold = regime === "old" ? OLD_REGIME_REBATE_THRESHOLD : NEW_REGIME_REBATE_THRESHOLD;
 
-  const surcharge = taxAfterRebate * surchargeRate(taxableIncome);
+  const baseTax = slabTax(taxableIncome, slabs);
+  const taxAfterRebate =
+    taxableIncome <= rebateThreshold ? 0 : Math.min(baseTax, taxableIncome - rebateThreshold);
+
+  const surcharge = taxAfterRebate * surchargeRate(taxableIncome, regime);
   const cess = (taxAfterRebate + surcharge) * 0.04;
   return taxAfterRebate + surcharge + cess;
+}
+
+/** Least of: HRA actually received, rent paid minus 10% of Basic, and 50%/40% of Basic (metro/non-metro) — the standard Old Regime formula. */
+function computeHraExemption(
+  annualHraReceived: number,
+  annualBasic: number,
+  monthlyRentPaid: number,
+  isMetroCity: boolean,
+): number {
+  const annualRentPaid = Math.max(monthlyRentPaid, 0) * 12;
+  const rentMinusTenPercentBasic = Math.max(annualRentPaid - 0.1 * annualBasic, 0);
+  const cityLimit = annualBasic * (isMetroCity ? 0.5 : 0.4);
+  return Math.max(Math.min(annualHraReceived, rentMinusTenPercentBasic, cityLimit), 0);
+}
+
+function emptyBreakdown(): CtcBreakdown {
+  return {
+    annualCtc: 0,
+    annualBonus: 0,
+    annualBasic: 0,
+    annualHra: 0,
+    annualSpecialAllowance: 0,
+    annualEmployerPf: 0,
+    annualGratuity: 0,
+    annualGrossSalary: 0,
+    annualEmployeePf: 0,
+    annualProfessionalTax: 0,
+    standardDeduction: 0,
+    hraExemption: 0,
+    otherDeductions: 0,
+    annualTaxableIncome: 0,
+    annualIncomeTax: 0,
+    annualInHand: 0,
+    monthlyCtc: 0,
+    monthlyGross: 0,
+    monthlyInHand: 0,
+    warning: null,
+  };
 }
 
 export function computeCtcBreakdown(
   annualCtc: number,
   assumptions: CtcAssumptions = DEFAULT_ASSUMPTIONS,
+  regime: TaxRegime = "new",
+  oldRegimeInputs: OldRegimeInputs = DEFAULT_OLD_REGIME_INPUTS,
 ): CtcBreakdown {
   if (!Number.isFinite(annualCtc) || annualCtc <= 0) {
-    const zero: CtcBreakdown = {
-      annualCtc: 0,
-      annualBonus: 0,
-      annualBasic: 0,
-      annualHra: 0,
-      annualSpecialAllowance: 0,
-      annualEmployerPf: 0,
-      annualGratuity: 0,
-      annualGrossSalary: 0,
-      annualEmployeePf: 0,
-      annualProfessionalTax: 0,
-      annualIncomeTax: 0,
-      annualInHand: 0,
-      monthlyCtc: 0,
-      monthlyGross: 0,
-      monthlyInHand: 0,
-      warning: null,
-    };
-    return zero;
+    return emptyBreakdown();
   }
 
   const annualBonus = annualCtc * assumptions.bonusPercentOfCtc;
@@ -162,8 +231,30 @@ export function computeCtcBreakdown(
   const annualEmployeePf = assumptions.employeePfOptOut ? 0 : pfWageBaseAnnual * PF_RATE;
   const annualProfessionalTax = assumptions.professionalTaxAnnual;
 
-  const taxableIncome = Math.max(annualGrossSalary - STANDARD_DEDUCTION, 0);
-  const annualIncomeTax = computeIncomeTax(taxableIncome);
+  let standardDeduction: number;
+  let hraExemption = 0;
+  let otherDeductions = 0;
+
+  if (regime === "old") {
+    standardDeduction = OLD_REGIME_STANDARD_DEDUCTION;
+    hraExemption = computeHraExemption(
+      annualHra,
+      annualBasic,
+      oldRegimeInputs.monthlyRentPaid,
+      oldRegimeInputs.isMetroCity,
+    );
+    const section80C = Math.min(Math.max(oldRegimeInputs.section80C, 0), SECTION_80C_CAP);
+    const section80D = Math.min(Math.max(oldRegimeInputs.section80D, 0), SECTION_80D_CAP);
+    otherDeductions = section80C + section80D;
+  } else {
+    standardDeduction = NEW_REGIME_STANDARD_DEDUCTION;
+  }
+
+  const annualTaxableIncome = Math.max(
+    annualGrossSalary - standardDeduction - hraExemption - otherDeductions,
+    0,
+  );
+  const annualIncomeTax = computeIncomeTax(annualTaxableIncome, regime);
 
   const annualInHand = annualGrossSalary - annualEmployeePf - annualProfessionalTax - annualIncomeTax;
 
@@ -178,6 +269,10 @@ export function computeCtcBreakdown(
     annualGrossSalary,
     annualEmployeePf,
     annualProfessionalTax,
+    standardDeduction,
+    hraExemption,
+    otherDeductions,
+    annualTaxableIncome,
     annualIncomeTax,
     annualInHand,
     monthlyCtc: annualCtc / 12,
