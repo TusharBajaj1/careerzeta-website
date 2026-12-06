@@ -36,6 +36,12 @@ export const admissionNumberSeq = pgSequence("admission_number_seq", {
   increment: 1,
 });
 
+/** Same gapless-sequence reasoning as invoiceNumberSeq — credit notes need their own independent, unique, consecutive number series for GST compliance, not reused invoice numbers. */
+export const creditNoteNumberSeq = pgSequence("credit_note_number_seq", {
+  startWith: 1,
+  increment: 1,
+});
+
 /** All money columns are in paise (smallest INR unit) — matches Razorpay's own API, avoids float rounding. */
 
 export const couponStatusEnum = pgEnum("coupon_status", [
@@ -69,6 +75,8 @@ export const paymentTypeEnum = pgEnum("payment_type", [
 export const paymentGatewayEnum = pgEnum("payment_gateway", [
   "razorpay",
   "easebuzz",
+  /** No real gateway — money was collected directly (e.g. UPI straight into the account) and the admin records it as already paid, skipping link generation entirely. */
+  "manual",
 ]);
 
 export const blogPostStatusEnum = pgEnum("blog_post_status", ["draft", "scheduled", "published"]);
@@ -149,7 +157,7 @@ export const payments = pgTable("payments", {
   /** Amount for this specific transaction, in paise. */
   amount: integer("amount").notNull(),
   status: paymentStatusEnum("status").notNull().default("created"),
-  /** Which gateway this payment's link was created on — picked by the candidate at checkout, or by the admin on a manually-triggered link. Existing rows all predate Easebuzz, hence the Razorpay default. */
+  /** Which gateway this payment's link was created on — picked by the candidate at checkout, or by the admin on a manually-triggered link. "manual" means no link was ever created: money was collected directly and the admin recorded it as paid immediately. Existing rows all predate Easebuzz, hence the Razorpay default. */
   gateway: paymentGatewayEnum("gateway").notNull().default("razorpay"),
   razorpayPaymentLinkId: varchar("razorpay_payment_link_id", { length: 128 }),
   razorpayPaymentId: varchar("razorpay_payment_id", { length: 128 }),
@@ -167,6 +175,29 @@ export const payments = pgTable("payments", {
   invoiceCancelled: boolean("invoice_cancelled").notNull().default(false),
   invoiceCancelledAt: timestamp("invoice_cancelled_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * A formal reversal of an already-booked (locked) invoice — one per
+ * payment, always for its full amount for now (no partial credit notes
+ * yet). Doesn't touch the original invoice or its payments row at all;
+ * it's a separate document that exists alongside it, same as a real CN
+ * would. Not emailed automatically — same manual-send pattern as every
+ * other candidate-facing document here.
+ */
+export const creditNotes = pgTable("credit_notes", {
+  id: serial("id").primaryKey(),
+  paymentId: integer("payment_id")
+    .notNull()
+    .references(() => payments.id),
+  creditNoteNumber: varchar("credit_note_number", { length: 64 }).notNull().unique(),
+  /** Always the original invoice's full amount, in paise — matches payments.amount for the referenced payment. */
+  amount: integer("amount").notNull(),
+  /** Required free-text reason, for the audit trail (e.g. "candidate name corrected from X to Y"). */
+  reason: text("reason").notNull(),
+  pdfUrl: text("pdf_url"),
+  sent: boolean("sent").notNull().default(false),
+  issuedAt: timestamp("issued_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
 export const demoRequests = pgTable("demo_requests", {
@@ -222,12 +253,28 @@ export const blogPosts = pgTable("blog_posts", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+/**
+ * A single global row (always id 1) recording the accounting-period close
+ * point — any invoice issued on or before booksClosedThrough is locked:
+ * it can no longer be regenerated, refreshed, or cancelled, since it's
+ * been booked in the books. Correcting a locked invoice is a credit-note
+ * question for accounting, not something this app does in place. Null
+ * means nothing has been closed yet (everything stays editable).
+ */
+export const accountingSettings = pgTable("accounting_settings", {
+  id: serial("id").primaryKey(),
+  booksClosedThrough: timestamp("books_closed_through", { withTimezone: true }),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export type Coupon = typeof coupons.$inferSelect;
 export type NewCoupon = typeof coupons.$inferInsert;
 export type Enrollment = typeof enrollments.$inferSelect;
 export type NewEnrollment = typeof enrollments.$inferInsert;
 export type Payment = typeof payments.$inferSelect;
 export type NewPayment = typeof payments.$inferInsert;
+export type CreditNote = typeof creditNotes.$inferSelect;
+export type NewCreditNote = typeof creditNotes.$inferInsert;
 export type DemoRequest = typeof demoRequests.$inferSelect;
 export type NewDemoRequest = typeof demoRequests.$inferInsert;
 export type BlogPost = typeof blogPosts.$inferSelect;
@@ -236,3 +283,4 @@ export type BlogSeries = typeof blogSeries.$inferSelect;
 export type NewBlogSeries = typeof blogSeries.$inferInsert;
 export type WordOfTheDay = typeof wordOfTheDay.$inferSelect;
 export type NewWordOfTheDay = typeof wordOfTheDay.$inferInsert;
+export type AccountingSettings = typeof accountingSettings.$inferSelect;

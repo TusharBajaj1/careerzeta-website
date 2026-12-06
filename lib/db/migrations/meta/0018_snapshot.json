@@ -1,5 +1,5 @@
 {
-  "id": "cd6a5b6a-4476-4714-ad95-6b0585f7d3ab",
+  "id": "72c6325f-386c-4c67-a23d-7af202a03cf8",
   "prevId": "b211ebe3-c727-4ef0-b434-661963aab94e",
   "version": "7",
   "dialect": "postgresql",
@@ -659,44 +659,6 @@
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
-    },
-    "public.word_of_the_day": {
-      "name": "word_of_the_day",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "serial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "word": {
-          "name": "word",
-          "type": "varchar(64)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "definition": {
-          "name": "definition",
-          "type": "varchar(200)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
     }
   },
   "enums": {
@@ -735,7 +697,8 @@
       "schema": "public",
       "values": [
         "razorpay",
-        "easebuzz"
+        "easebuzz",
+        "manual"
       ]
     },
     "public.payment_status": {

@@ -87,6 +87,14 @@ const PAYMENT_TYPE_LABEL: Record<PaymentRow["type"], string> = {
   balance: "Balance Payment",
 };
 
+const STATUS_FILTERS: { status: EnrollmentStatus; label: string }[] = [
+  { status: "pending", label: STATUS_LABEL.pending },
+  { status: "registration_paid", label: STATUS_LABEL.registration_paid },
+  { status: "fully_paid", label: STATUS_LABEL.fully_paid },
+  { status: "refund_requested", label: STATUS_LABEL.refund_requested },
+  { status: "cancelled", label: STATUS_LABEL.cancelled },
+];
+
 export default function EnrollmentsClient({
   initialEnrollments,
 }: {
@@ -94,12 +102,38 @@ export default function EnrollmentsClient({
 }) {
   const [enrollments, setEnrollments] = useState<EnrollmentRow[]>(initialEnrollments);
   const [showCreate, setShowCreate] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<EnrollmentStatus | "all">("all");
 
   async function refresh() {
     const res = await fetch("/api/admin/enrollments");
     const data = await res.json();
     setEnrollments(data.enrollments ?? []);
   }
+
+  /** Cancelled enrollments are dropped, same as the invoices summary — their balance will never be collected. */
+  const summary = useMemo(() => {
+    const live = enrollments.filter((e) => e.status !== "cancelled");
+    const received = live.reduce((sum, e) => sum + e.amountPaid, 0);
+    const pending = live.reduce((sum, e) => sum + Math.max(e.totalFee - e.amountPaid, 0), 0);
+    return { received, pending };
+  }, [enrollments]);
+
+  const statusCounts = useMemo(() => {
+    const counts: Record<EnrollmentStatus, number> = {
+      pending: 0,
+      registration_paid: 0,
+      fully_paid: 0,
+      refund_requested: 0,
+      cancelled: 0,
+    };
+    for (const e of enrollments) counts[e.status]++;
+    return counts;
+  }, [enrollments]);
+
+  const filteredEnrollments = useMemo(() => {
+    if (statusFilter === "all") return enrollments;
+    return enrollments.filter((e) => e.status === statusFilter);
+  }, [enrollments, statusFilter]);
 
   return (
     <>
@@ -130,6 +164,21 @@ export default function EnrollmentsClient({
         </div>
       </div>
 
+      <div className="mt-6 grid grid-cols-2 gap-4 rounded-2xl border-2 border-line bg-slate-50 p-5">
+        <div>
+          <div className="text-xs font-bold tracking-wide uppercase opacity-60">Amount Received</div>
+          <div className="mt-1 font-display text-2xl font-bold text-green-700">
+            {formatPaiseAsInr(summary.received)}
+          </div>
+        </div>
+        <div>
+          <div className="text-xs font-bold tracking-wide uppercase opacity-60">Amount Pending</div>
+          <div className="mt-1 font-display text-2xl font-bold text-amber-700">
+            {formatPaiseAsInr(summary.pending)}
+          </div>
+        </div>
+      </div>
+
       <EnrollmentStatusChart enrollments={enrollments} />
 
       {showCreate && (
@@ -141,11 +190,35 @@ export default function EnrollmentsClient({
         />
       )}
 
-      <div className="mt-10 flex flex-col gap-6">
-        {enrollments.length === 0 ? (
-          <p className="text-sm opacity-60">No enrollments yet.</p>
+      <div className="mt-10 flex flex-wrap items-center gap-2">
+        <button
+          onClick={() => setStatusFilter("all")}
+          className={`rounded-full px-4 py-1.5 text-xs font-bold transition ${
+            statusFilter === "all" ? "bg-sky-400 text-slate-900" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+          }`}
+        >
+          All ({enrollments.length})
+        </button>
+        {STATUS_FILTERS.map(({ status, label }) => (
+          <button
+            key={status}
+            onClick={() => setStatusFilter(status)}
+            className={`rounded-full px-4 py-1.5 text-xs font-bold transition ${
+              statusFilter === status ? "bg-sky-400 text-slate-900" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+            }`}
+          >
+            {label} ({statusCounts[status]})
+          </button>
+        ))}
+      </div>
+
+      <div className="mt-6 flex flex-col gap-6">
+        {filteredEnrollments.length === 0 ? (
+          <p className="text-sm opacity-60">
+            {enrollments.length === 0 ? "No enrollments yet." : "No enrollments match this filter."}
+          </p>
         ) : (
-          enrollments.map((enrollment) => (
+          filteredEnrollments.map((enrollment) => (
             <EnrollmentCard
               key={enrollment.id}
               enrollment={enrollment}
@@ -656,6 +729,15 @@ function EditEnrollmentForm({
       onSubmit={handleSubmit}
       className="mt-4 grid gap-5 rounded-xl border-2 border-sky-400 bg-sky-50 p-5 sm:grid-cols-2"
     >
+      {enrollment.amountPaid > 0 && (
+        <p className="rounded-lg border-2 border-amber-300 bg-amber-50 p-3 text-xs text-amber-800 sm:col-span-2">
+          This candidate has already paid — any invoice, admission letter or registration letter
+          already issued was built from the old details and won&apos;t update on its own. After
+          saving, use each document&apos;s Regenerate/Refresh in Drive action if it needs to reflect
+          this correction.
+        </p>
+      )}
+
       <EnrollmentFields
         idPrefix={`edit-${enrollment.id}`}
         value={fields}
@@ -694,7 +776,7 @@ function EnrollmentCard({
   const [editingLetter, setEditingLetter] = useState(false);
   const programName = PROGRAMS.find((p) => p.slug === enrollment.programSlug)?.name ?? enrollment.programSlug;
   const remaining = enrollment.totalFee - enrollment.amountPaid;
-  const canEdit = enrollment.amountPaid === 0 && enrollment.status !== "cancelled";
+  const canEdit = enrollment.status !== "cancelled";
 
   async function handleCancel() {
     if (!confirm("Cancel this enrollment? It can't be un-cancelled.")) return;
@@ -803,7 +885,7 @@ function EnrollmentCard({
       <div className="mt-4 grid grid-cols-3 gap-4 border-y border-line/60 py-3 text-sm">
         <div>
           <div className="text-xs opacity-60">Total Fee</div>
-          <div className="font-bold">{formatPaiseAsInr(enrollment.totalFee)}</div>
+          <TotalFeeControl enrollment={enrollment} onSaved={onChanged} />
         </div>
         <div>
           <div className="text-xs opacity-60">Paid</div>
@@ -820,16 +902,12 @@ function EnrollmentCard({
         <BatchDetailsControl enrollment={enrollment} onSaved={onChanged} />
       </div>
 
-      {enrollment.status === "registration_paid" && (
-        <div className="mt-4 flex flex-wrap items-center gap-3 text-sm">
-          <div className="text-xs font-bold tracking-wide uppercase opacity-60">Registration Letter</div>
-          <a
-            href={`/api/admin/enrollments/${enrollment.id}/download-registration-confirmation`}
-            className="flex items-center gap-1 text-sky-700 hover:underline"
-          >
-            <Download size={14} /> Download
-          </a>
-          <RegistrationLetterControl enrollment={enrollment} />
+      {enrollment.payments.some((p) => p.type === "registration" && p.status === "paid") && (
+        <div className="mt-4">
+          <div className="flex flex-wrap items-center gap-3 text-sm">
+            <div className="text-xs font-bold tracking-wide uppercase opacity-60">Registration Letter</div>
+            <RegistrationLetterControl enrollment={enrollment} />
+          </div>
         </div>
       )}
 
@@ -945,7 +1023,7 @@ function MarkPaidControl({ payment, onConfirmed }: { payment: PaymentRow; onConf
 
     if (
       !confirm(
-        "Mark this payment as received? This sends the invoice email to the candidate right away — only do this once the money has actually come in.",
+        "Mark this payment as received? Only do this once the money has actually come in — this does not email anything automatically.",
       )
     ) {
       return;
@@ -1004,20 +1082,15 @@ function MarkPaidControl({ payment, onConfirmed }: { payment: PaymentRow; onConf
 }
 
 /**
- * Sends the invoice email again — for a candidate asking for another
- * copy, or a payment that never got one sent the first time. Resends the
- * existing invoice unchanged when there's a valid one on file; issues a
- * fresh invoice number when there isn't (no invoice yet, or the only one
- * was cancelled) — the admin doesn't need to know which case applies.
- */
-/**
  * Invoice lifecycle for a paid payment, as two deliberately separate
- * manual steps: Generate (builds and stores the PDF, never emails
- * anything — safe to click any number of times to review via Download
- * first) and Send (the only action that actually emails it). Once an
- * invoice has been sent, Generate is no longer offered — fixing a real,
- * already-issued invoice is a cancel-then-generate-fresh question, not
- * something to silently overwrite in place.
+ * manual steps: Generate/Regenerate (builds and stores the PDF, never
+ * emails anything — safe to click any number of times to review via
+ * Download first) and Send (the only action that actually emails it).
+ * Regenerate reuses the existing invoice number unless it was cancelled,
+ * and resets invoiceSent back to false so a changed document gets
+ * explicitly resent. It stays available even after an invoice has been
+ * sent — only blocked once the invoice is locked (booked in the
+ * accounts), at which point a credit note is the right tool instead.
  */
 function InvoiceControl({ payment, onChanged }: { payment: PaymentRow; onChanged: () => void }) {
   const [busy, setBusy] = useState(false);
@@ -1026,10 +1099,15 @@ function InvoiceControl({ payment, onChanged }: { payment: PaymentRow; onChanged
   async function handleGenerate() {
     setBusy(true);
     const res = await fetch(`/api/admin/payments/${payment.id}/generate-invoice`, { method: "POST" });
+    const data = await res.json().catch(() => ({}));
     setBusy(false);
 
     if (!res.ok) {
-      alert("Couldn't generate the invoice — try again.");
+      alert(
+        data.error === "invoice_locked"
+          ? "This invoice is booked in the accounts and locked — a credit note is needed to correct it, not a regenerate."
+          : "Couldn't generate the invoice — try again.",
+      );
       return;
     }
     onChanged();
@@ -1069,23 +1147,15 @@ function InvoiceControl({ payment, onChanged }: { payment: PaymentRow; onChanged
     );
   }
 
-  if (!payment.invoiceSent) {
-    return (
-      <>
-        <button onClick={handleGenerate} disabled={busy} className="text-sky-700 hover:underline disabled:opacity-50">
-          {busy ? "Generating…" : "Regenerate"}
-        </button>
-        <button onClick={handleSend} disabled={busy} className="font-semibold text-sky-700 hover:underline disabled:opacity-50">
-          {busy ? "Sending…" : "Send invoice"}
-        </button>
-      </>
-    );
-  }
-
   return (
-    <button onClick={handleSend} disabled={busy} className="text-sky-700 hover:underline disabled:opacity-50">
-      {busy ? "Sending…" : "Resend invoice"}
-    </button>
+    <>
+      <button onClick={handleGenerate} disabled={busy} className="text-sky-700 hover:underline disabled:opacity-50">
+        {busy ? "Generating…" : "Regenerate"}
+      </button>
+      <button onClick={handleSend} disabled={busy} className="font-semibold text-sky-700 hover:underline disabled:opacity-50">
+        {busy ? "Sending…" : payment.invoiceSent ? "Resend invoice" : "Send invoice"}
+      </button>
+    </>
   );
 }
 
@@ -1096,6 +1166,98 @@ function InvoiceControl({ payment, onChanged }: { payment: PaymentRow; onChanged
  * admission time. Included on the admission letter once set; resending
  * the letter after changing this picks up the new value.
  */
+/**
+ * Edits just the total fee — separate from the full candidate/fee-details
+ * edit form, which the API locks once a payment exists. This one works
+ * at any time (negotiated discount, correction, scholarship applied
+ * later), since the server recomputes amountPaid/status afterward.
+ */
+function TotalFeeControl({ enrollment, onSaved }: { enrollment: EnrollmentRow; onSaved: () => void }) {
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState(String(paiseToRupees(enrollment.totalFee)));
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleSave() {
+    const amount = Number(value);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      setError("Enter a valid amount.");
+      return;
+    }
+    if (
+      !confirm(
+        "Update the total fee? If this brings the amount already paid up to (or past) the new total, the enrollment will move straight to fully paid.",
+      )
+    ) {
+      return;
+    }
+
+    setError(null);
+    setSaving(true);
+    const res = await fetch(`/api/admin/enrollments/${enrollment.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ totalFee: amount }),
+    });
+    setSaving(false);
+
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      setError(
+        data.error === "total_fee_below_amount_paid"
+          ? "Can't be less than what's already been paid."
+          : "Couldn't save — try again.",
+      );
+      return;
+    }
+    setEditing(false);
+    onSaved();
+  }
+
+  if (!editing) {
+    return (
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="font-bold">{formatPaiseAsInr(enrollment.totalFee)}</span>
+        <button
+          onClick={() => {
+            setValue(String(paiseToRupees(enrollment.totalFee)));
+            setError(null);
+            setEditing(true);
+          }}
+          className="text-xs text-sky-700 hover:underline"
+        >
+          Edit
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <input
+        type="number"
+        min="1"
+        step="0.01"
+        aria-label="Total fee (₹)"
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        className="w-28 rounded-lg border-2 border-line px-2 py-1.5 text-sm outline-none focus:border-sky-400"
+      />
+      <button
+        onClick={handleSave}
+        disabled={saving}
+        className="rounded-lg bg-sky-700 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-60"
+      >
+        {saving ? "Saving…" : "Save"}
+      </button>
+      <button onClick={() => setEditing(false)} className="text-xs opacity-60 hover:underline">
+        Cancel
+      </button>
+      {error && <p className="w-full text-xs text-red-600">{error}</p>}
+    </div>
+  );
+}
+
 function BatchDetailsControl({ enrollment, onSaved }: { enrollment: EnrollmentRow; onSaved: () => void }) {
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(enrollment.batchDetails ?? "");
@@ -1158,14 +1320,19 @@ function BatchDetailsControl({ enrollment, onSaved }: { enrollment: EnrollmentRo
   );
 }
 
-/** Sends (or resends) the registration-confirmation letter for a registration_paid enrollment — no "already sent" state is tracked for this one, so it's always just a (re)send. */
+/**
+ * Send/Download/Refresh for the registration-confirmation letter, right
+ * on the enrollment card — mirrors RegistrationRowItem on the Registrations
+ * page (same three endpoints), so the two don't require switching tabs to
+ * do the same thing. No sent/not-sent tracking exists for this letter
+ * (unlike the admission letter), so it's always offered the same way.
+ */
 function RegistrationLetterControl({ enrollment }: { enrollment: EnrollmentRow }) {
   const [sending, setSending] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
   async function handleSend() {
-    if (!confirm(`Send the registration-confirmation letter to ${enrollment.candidateEmail}?`)) {
-      return;
-    }
+    if (!confirm(`Send the registration-confirmation letter to ${enrollment.candidateEmail}?`)) return;
 
     setSending(true);
     const res = await fetch(`/api/admin/enrollments/${enrollment.id}/send-registration-confirmation`, {
@@ -1185,10 +1352,48 @@ function RegistrationLetterControl({ enrollment }: { enrollment: EnrollmentRow }
     }
   }
 
+  async function handleRefreshDrive() {
+    setRefreshing(true);
+    const res = await fetch(`/api/admin/enrollments/${enrollment.id}/refresh-registration-letter-drive`, {
+      method: "POST",
+    });
+    const data = await res.json().catch(() => ({}));
+    setRefreshing(false);
+
+    if (!res.ok) {
+      alert(
+        data.error === "not_configured"
+          ? "Google Drive sync isn't configured on this environment — nothing to refresh here."
+          : "Couldn't refresh the Drive copy — try again.",
+      );
+      return;
+    }
+    alert("Drive copy refreshed.");
+  }
+
   return (
-    <button onClick={handleSend} disabled={sending} className="text-sky-700 hover:underline disabled:opacity-50">
-      {sending ? "Sending…" : "Send"}
-    </button>
+    <>
+      <button
+        onClick={handleSend}
+        disabled={sending}
+        className="text-sky-700 hover:underline disabled:opacity-50"
+      >
+        {sending ? "Sending…" : "Send"}
+      </button>
+      <a
+        href={`/api/admin/enrollments/${enrollment.id}/download-registration-confirmation`}
+        className="flex items-center gap-1 text-sky-700 hover:underline"
+      >
+        <Download size={14} /> Download
+      </a>
+      <button
+        onClick={handleRefreshDrive}
+        disabled={refreshing}
+        className="text-sky-700 hover:underline disabled:opacity-50"
+      >
+        {refreshing ? "Refreshing…" : "Refresh in Drive"}
+      </button>
+    </>
   );
 }
 
@@ -1506,8 +1711,9 @@ function AddPaymentForm({
   const hasPaid = enrollment.payments.some((p) => p.status === "paid");
   const [amount, setAmount] = useState("");
   const [type, setType] = useState<"registration" | "balance" | "full">(hasPaid ? "balance" : "registration");
-  const [gateway, setGateway] = useState<"razorpay" | "easebuzz">("razorpay");
+  const [gateway, setGateway] = useState<"razorpay" | "easebuzz" | "manual">("razorpay");
   const [link, setLink] = useState<string | null>(null);
+  const [markedPaid, setMarkedPaid] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -1515,6 +1721,17 @@ function AddPaymentForm({
     e.preventDefault();
     setError(null);
     setLink(null);
+    setMarkedPaid(false);
+
+    if (
+      gateway === "manual" &&
+      !confirm(
+        "Record this as already paid? Only do this once the money has actually come in — this does not email anything automatically.",
+      )
+    ) {
+      return;
+    }
+
     setSubmitting(true);
 
     const res = await fetch(`/api/admin/enrollments/${enrollment.id}/payments`, {
@@ -1531,13 +1748,19 @@ function AddPaymentForm({
           ? "That amount is more than the remaining balance."
           : data.error === "not_configured"
             ? `${gateway === "easebuzz" ? "Easebuzz" : "Razorpay"} isn't configured yet.`
-            : "Couldn't create the payment link — try again.",
+            : gateway === "manual"
+              ? "Couldn't record the payment — try again."
+              : "Couldn't create the payment link — try again.",
       );
       setSubmitting(false);
       return;
     }
 
-    setLink(data.payment.paymentLinkUrl);
+    if (gateway === "manual") {
+      setMarkedPaid(true);
+    } else {
+      setLink(data.payment.paymentLinkUrl);
+    }
     setAmount("");
     setSubmitting(false);
     onAdded();
@@ -1576,13 +1799,22 @@ function AddPaymentForm({
       >
         <option value="razorpay">Razorpay</option>
         <option value="easebuzz">Easebuzz</option>
+        <option value="manual">Already paid (UPI/bank) — mark as paid</option>
       </select>
       <button
         type="submit"
         disabled={submitting}
-        className="rounded-lg bg-[#111827] px-5 py-2.5 text-sm font-bold text-white transition-transform duration-150 hover:scale-105 disabled:opacity-60"
+        className={`rounded-lg px-5 py-2.5 text-sm font-bold text-white transition-transform duration-150 hover:scale-105 disabled:opacity-60 ${
+          gateway === "manual" ? "bg-green-700" : "bg-[#111827]"
+        }`}
       >
-        {submitting ? "Generating…" : "Generate payment link"}
+        {gateway === "manual"
+          ? submitting
+            ? "Recording…"
+            : "Mark as Paid"
+          : submitting
+            ? "Generating…"
+            : "Generate payment link"}
       </button>
       {error && <p className="w-full text-sm text-red-600">{error}</p>}
       {link && (
@@ -1591,6 +1823,11 @@ function AddPaymentForm({
           <a href={link} target="_blank" rel="noreferrer" className="underline">
             {link}
           </a>
+        </p>
+      )}
+      {markedPaid && (
+        <p className="w-full text-sm text-green-700">
+          Recorded as paid. Use the Generate/Send controls above to send the invoice and registration letter.
         </p>
       )}
     </form>

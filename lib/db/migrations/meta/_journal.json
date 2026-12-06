@@ -131,8 +131,29 @@
     {
       "idx": 18,
       "version": "7",
-      "when": 1795020588248,
-      "tag": "0018_sturdy_mariko_yashida",
+      "when": 1795065747844,
+      "tag": "0018_lovely_redwing",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1795589478083,
+      "tag": "0019_rapid_xavin",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1795590339078,
+      "tag": "0020_bouncy_champions",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796550280765,
+      "tag": "0021_young_whiplash",
       "breakpoints": true
     }
   ]

@@ -31,7 +31,7 @@ export default function Mentors({ heading = "Mentors" }: MentorsProps) {
   return (
     <Reveal
       id="mentors"
-      className="scroll-mt-24 bg-slate-200 px-6 py-14 md:px-10 lg:px-16 lg:py-16"
+      className="scroll-mt-24 overflow-visible bg-slate-200 px-6 py-14 md:px-10 lg:px-16 lg:py-16"
     >
       <div className="mx-auto max-w-[1400px]">
         <h6 className="text-sm font-bold tracking-[0.06em] text-sky-700 uppercase">
@@ -43,30 +43,29 @@ export default function Mentors({ heading = "Mentors" }: MentorsProps) {
           applied practice, batch by batch.
         </p>
 
-        <StaggerGroup className="mt-11 grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-5">
+        <StaggerGroup className="mt-12 flex flex-wrap justify-center gap-x-8 gap-y-12 lg:mt-14">
           {mentors.map((mentor) => (
             <StaggerItem
               key={mentor.name}
-              className="flex flex-col gap-2.5 transition-transform duration-200 hover:-translate-y-2"
+              tabIndex={0}
+              className="group relative w-[116px] shrink-0 cursor-default text-center outline-none sm:w-[132px]"
             >
-              {/* Brand rule: photo frame = aqua→deep-aqua gradient border.
-                  Portrait aspect matches the source crop (a square crop cuts inconsistently
-                  across these nine photos, since each was framed slightly differently). */}
-              <div className="rounded-2xl bg-gradient-to-br from-sky-400 to-sky-700 p-1">
-                <div className="relative aspect-[3/4] overflow-hidden rounded-xl bg-sky-100">
+              {/* Brand rule: photo frame = aqua→deep-aqua gradient border. */}
+              <div className="relative mx-auto h-[116px] w-[116px] origin-bottom rounded-full bg-gradient-to-br from-sky-400 to-sky-700 p-1 transition-transform duration-300 ease-out group-hover:z-10 group-hover:scale-[1.3] group-focus:z-10 group-focus:scale-[1.3] sm:h-[132px] sm:w-[132px]">
+                <div className="relative h-full w-full overflow-hidden rounded-full bg-sky-100 shadow-[0_10px_30px_-8px_rgba(17,24,39,0.3)]">
                   <Image
                     src={mentor.photoUrl}
                     alt={mentor.name}
                     fill
-                    sizes="(min-width:1024px) 20vw, (min-width:640px) 33vw, 50vw"
+                    sizes="140px"
                     className="object-cover"
                   />
                 </div>
               </div>
-              <div className="font-display text-sm font-bold">
-                {mentor.name}
-              </div>
-              <div className="text-xs opacity-60">
+
+              <div className="mt-3 font-display text-sm font-bold">{mentor.name}</div>
+
+              <div className="mt-1 text-xs opacity-70">
                 {mentor.title}, {mentor.company}
               </div>
             </StaggerItem>
