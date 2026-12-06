@@ -8,7 +8,7 @@ import { blogPosts } from "@/lib/db/schema";
 export async function GET() {
   try {
     const [post] = await db
-      .select({ slug: blogPosts.slug, title: blogPosts.title })
+      .select({ slug: blogPosts.slug, title: blogPosts.title, publishedAt: blogPosts.publishedAt })
       .from(blogPosts)
       .where(eq(blogPosts.status, "published"))
       .orderBy(desc(blogPosts.publishedAt))

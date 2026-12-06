@@ -21,13 +21,17 @@ const links = [
 /** Pages with a dark full-bleed hero the nav floats transparently over. */
 const HERO_PAGES = ["/", "/programs", "/resources", "/about", "/tools"];
 
-type LatestPost = { slug: string; title: string };
+type LatestPost = { slug: string; title: string; publishedAt: string | null };
+
+/** How long the nav's "new post" dot stays lit after a post's publish date. */
+const NEW_POST_WINDOW_MS = 3 * 24 * 60 * 60 * 1000;
 
 export default function Navbar() {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const [latestPost, setLatestPost] = useState<LatestPost | null>(null);
+  const [isLatestPostRecent, setIsLatestPostRecent] = useState(false);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12);
@@ -37,21 +41,28 @@ export default function Navbar() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // Home-only "new content" strip — fetched client-side so every other page
-  // stays fully static (no shared-layout data fetch forcing them dynamic).
+  // Fetched once on mount, on every page — not just "/" — since the nav's
+  // Blog dot needs to know this regardless of which page someone lands on
+  // first. Still a single lightweight client-side call, so every page stays
+  // statically generated (nothing here runs server-side in the layout).
   useEffect(() => {
-    if (pathname !== "/") return;
     let cancelled = false;
     fetch("/api/blog/latest-post")
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        if (!cancelled) setLatestPost(data?.post ?? null);
+        if (cancelled) return;
+        const post: LatestPost | null = data?.post ?? null;
+        setLatestPost(post);
+        // Date.now() runs here (post-render, inside the effect), not during render.
+        setIsLatestPostRecent(
+          !!post?.publishedAt && Date.now() - new Date(post.publishedAt).getTime() < NEW_POST_WINDOW_MS,
+        );
       })
       .catch(() => {});
     return () => {
       cancelled = true;
     };
-  }, [pathname]);
+  }, []);
 
   // Transparent-over-hero only holds for the very top of the page — Hero's
   // own text scrolls up into the nav's band almost immediately, so this must
@@ -70,7 +81,7 @@ export default function Navbar() {
             : `border-line bg-[#fafafa] ${scrolled ? "shadow-[0_8px_24px_rgba(17,24,39,0.08)]" : ""}`
         }`}
       >
-        {latestPost ? (
+        {pathname === "/" && latestPost ? (
           <Link
             href={`/blog/${latestPost.slug}`}
             className="flex items-center justify-center gap-2 bg-sky-400 px-6 py-2 text-center text-[13px] font-bold text-[#111827] transition hover:bg-sky-300"
@@ -114,7 +125,7 @@ export default function Navbar() {
                     {link.badge}
                   </sup>
                 )}
-                {(link.href === "/resources" || link.href === "/blog") && (
+                {link.href === "/blog" && isLatestPostRecent && (
                   <span
                     aria-hidden="true"
                     className="absolute -top-1 -right-2.5 h-1.5 w-1.5 rounded-full bg-sky-400"
@@ -196,7 +207,7 @@ export default function Navbar() {
                       {link.badge}
                     </sup>
                   )}
-                  {(link.href === "/resources" || link.href === "/blog") && (
+                  {link.href === "/blog" && isLatestPostRecent && (
                     <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-sky-400" />
                   )}
                 </Link>
