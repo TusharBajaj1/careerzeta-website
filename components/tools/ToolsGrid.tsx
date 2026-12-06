@@ -1,5 +1,6 @@
-import { FileText } from "lucide-react";
+import { Calculator, FileText } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import { FaInstagram } from "react-icons/fa";
 
 import Reveal from "@/components/ui/Reveal";
@@ -123,6 +124,37 @@ function DefineYouCard() {
   );
 }
 
+/** Built in-house (it's just a page on this site), so unlike the external tools above, this uses CareerZeta's own design language rather than borrowing one. */
+function CtcCalculatorCard() {
+  return (
+    <Link
+      href="/tools/ctc-calculator"
+      className="group flex flex-col rounded-2xl border-2 border-line bg-white p-7 transition-transform duration-150 hover:-translate-y-1 hover:border-sky-400"
+    >
+      <div className="flex items-center gap-3">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-sky-400 text-[#111827]">
+          <Calculator className="h-5 w-5" strokeWidth={2.5} />
+        </div>
+        <div className="inline-flex rounded-full border-2 border-sky-400 px-3 py-1 text-[11px] font-bold tracking-[0.04em] text-sky-700 uppercase">
+          By CareerZeta
+        </div>
+      </div>
+
+      <h3 className="mt-5 font-display text-2xl font-bold tracking-tight">
+        CTC Breakup Calculator
+      </h3>
+      <p className="mt-3 text-[15px] leading-normal opacity-70">
+        See exactly how a CTC splits into Gross Salary and In-Hand pay — the number one source of
+        confusion when comparing offers.
+      </p>
+
+      <div className="mt-6 inline-flex w-fit items-center gap-2 rounded-lg bg-sky-400 px-5 py-2.5 text-sm font-bold text-slate-900 transition-transform duration-150 group-hover:scale-105">
+        Calculate your CTC →
+      </div>
+    </Link>
+  );
+}
+
 function MoreToolsCard() {
   return (
     <div className="flex flex-col justify-between rounded-2xl border-2 border-dashed border-line bg-white/60 p-7 text-slate-500">
@@ -148,6 +180,7 @@ export default function ToolsGrid() {
           <PdfRookieCard />
           <WordCard />
           <DefineYouCard />
+          <CtcCalculatorCard />
           <MoreToolsCard />
         </div>
       </Reveal>
