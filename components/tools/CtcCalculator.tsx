@@ -103,13 +103,28 @@ const OLD_REGIME_GLOSSARY: { term: string; explanation: string }[] = [
   },
 ];
 
+/**
+ * `<input type="number">` has a well-documented mobile bug: the browser's
+ * own numeric-keypad widget keeps an internal text buffer that doesn't
+ * always resync with React's controlled value after each keystroke,
+ * leaving stale/leading digits visible (e.g. typing "28" shows "028").
+ * Using a plain text input with inputMode="decimal" gives the same numeric
+ * keypad but removes the browser's own number-widget state entirely, so
+ * React's value is always exactly what's displayed.
+ */
+function parseNumericInput(raw: string): number {
+  const cleaned = raw.replace(/[^\d.]/g, "");
+  if (cleaned === "" || cleaned === ".") return 0;
+  const n = Number(cleaned);
+  return Number.isFinite(n) ? n : 0;
+}
+
 function NumberField({
   label,
   value,
   onChange,
   suffix,
-  step = 1,
-  min = 0,
+  min,
   max,
 }: {
   label: string;
@@ -125,12 +140,15 @@ function NumberField({
       <span className="font-semibold">{label}</span>
       <div className="flex items-center gap-2">
         <input
-          type="number"
+          type="text"
+          inputMode="decimal"
           value={Number.isFinite(value) ? value : ""}
-          onChange={(e) => onChange(e.target.value === "" ? 0 : Number(e.target.value))}
-          step={step}
-          min={min}
-          max={max}
+          onChange={(e) => {
+            let parsed = parseNumericInput(e.target.value);
+            if (typeof max === "number") parsed = Math.min(parsed, max);
+            if (typeof min === "number") parsed = Math.max(parsed, min);
+            onChange(parsed);
+          }}
           className="w-full rounded-lg border-2 border-line bg-white px-3 py-2 text-sm outline-none focus:border-sky-400"
         />
         {suffix && <span className="shrink-0 text-xs opacity-60">{suffix}</span>}
@@ -229,11 +247,10 @@ export default function CtcCalculator() {
           <span className="text-sm font-bold tracking-wide uppercase opacity-60">Annual CTC</span>
           <div className="flex items-center gap-3">
             <input
-              type="number"
+              type="text"
+              inputMode="decimal"
               value={Number.isFinite(ctcLakhs) ? ctcLakhs : ""}
-              onChange={(e) => setCtcLakhs(e.target.value === "" ? 0 : Number(e.target.value))}
-              min={0}
-              step={0.5}
+              onChange={(e) => setCtcLakhs(parseNumericInput(e.target.value))}
               className="w-40 rounded-lg border-2 border-line bg-white px-4 py-3 font-display text-2xl font-bold outline-none focus:border-sky-400"
             />
             <span className="text-lg font-semibold opacity-60">Lakhs / year (LPA)</span>
