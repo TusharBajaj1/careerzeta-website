@@ -85,7 +85,7 @@ function WordCard() {
 function DefineYouCard() {
   return (
     <a
-      href="https://resumebuilder-beta-lemon.vercel.app/"
+      href="https://www.define-you.org/"
       target="_blank"
       rel="noreferrer"
       className="group flex flex-col rounded-2xl border-[3px] border-black bg-white p-7 text-black shadow-[6px_6px_0_0_#111827] transition-transform duration-150 hover:-translate-y-1 hover:shadow-[8px_10px_0_0_#111827]"
