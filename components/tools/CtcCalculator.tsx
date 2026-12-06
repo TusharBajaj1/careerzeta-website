@@ -259,6 +259,13 @@ export default function CtcCalculator() {
           </p>
         )}
 
+        <p className="mt-4 rounded-lg bg-slate-50 p-3 text-xs leading-relaxed opacity-70">
+          <span className="font-bold">Note:</span> these are estimates built from common salary
+          structures, not your employer&apos;s actual policy — your real in-hand figure may vary
+          slightly because of rounding, your company&apos;s specific rules, or tax-law changes. Always
+          confirm against your actual payslip or offer letter.
+        </p>
+
         {breakdown.warning && (
           <p className="mt-6 rounded-lg border-2 border-amber-300 bg-amber-50 p-3 text-sm text-amber-800">
             {breakdown.warning}
@@ -268,14 +275,52 @@ export default function CtcCalculator() {
         <div className="mt-8">
           <h3 className="text-xs font-bold tracking-wide uppercase opacity-60">How it adds up (annual)</h3>
           <div className="mt-3 flex flex-col divide-y divide-line/60 overflow-hidden rounded-xl border-2 border-line text-sm">
-            <BreakdownRow label="Basic Salary" value={breakdown.annualBasic} />
-            <BreakdownRow label="HRA" value={breakdown.annualHra} />
-            <BreakdownRow label="Special Allowance" value={breakdown.annualSpecialAllowance} />
-            {breakdown.annualBonus > 0 && <BreakdownRow label="Variable Pay (Bonus)" value={breakdown.annualBonus} />}
-            <BreakdownRow label="Gross Salary" value={breakdown.annualGrossSalary} bold />
-            <BreakdownRow label="+ Employer PF Contribution" value={breakdown.annualEmployerPf} muted />
-            <BreakdownRow label="+ Gratuity" value={breakdown.annualGratuity} muted />
-            <BreakdownRow label="Cost to Company (CTC)" value={breakdown.annualCtc} bold />
+            <BreakdownRow
+              label="Basic Salary"
+              caption="The fixed core of your pay — most other amounts are worked out as a % of this."
+              value={breakdown.annualBasic}
+            />
+            <BreakdownRow
+              label="HRA"
+              caption="A rent allowance — fully taxable under the New Regime."
+              value={breakdown.annualHra}
+            />
+            <BreakdownRow
+              label="Special Allowance"
+              caption="Whatever's left over — flexible, and fully taxable."
+              value={breakdown.annualSpecialAllowance}
+            />
+            {breakdown.annualBonus > 0 && (
+              <BreakdownRow
+                label="Variable Pay (Bonus)"
+                caption="Linked to your performance rating — not guaranteed."
+                value={breakdown.annualBonus}
+              />
+            )}
+            <BreakdownRow
+              label="Gross Salary"
+              caption="What's actually paid out to you, before any deductions."
+              value={breakdown.annualGrossSalary}
+              bold
+            />
+            <BreakdownRow
+              label="+ Employer PF Contribution"
+              caption="The company's retirement contribution — goes to your PF account, not your bank account."
+              value={breakdown.annualEmployerPf}
+              muted
+            />
+            <BreakdownRow
+              label="+ Gratuity"
+              caption="Owed only after 5+ years' service — paid out on exit, never monthly."
+              value={breakdown.annualGratuity}
+              muted
+            />
+            <BreakdownRow
+              label="Cost to Company (CTC)"
+              caption="The full cost of employing you — not what you take home."
+              value={breakdown.annualCtc}
+              bold
+            />
           </div>
 
           <h3 className="mt-6 text-xs font-bold tracking-wide uppercase opacity-60">
@@ -283,24 +328,74 @@ export default function CtcCalculator() {
           </h3>
           <div className="mt-3 flex flex-col divide-y divide-line/60 overflow-hidden rounded-xl border-2 border-line text-sm">
             <BreakdownRow label="Gross Salary" value={breakdown.annualGrossSalary} bold />
-            <BreakdownRow label="− Standard Deduction" value={breakdown.standardDeduction} muted negative />
+            <BreakdownRow
+              label="− Standard Deduction"
+              caption="A flat amount excluded from tax automatically — no proof or receipts needed."
+              value={breakdown.standardDeduction}
+              muted
+              negative
+            />
             {regime === "old" && (
               <>
-                <BreakdownRow label="− HRA Exemption" value={breakdown.hraExemption} muted negative />
-                <BreakdownRow label="− 80C + 80D Deductions" value={breakdown.otherDeductions} muted negative />
+                <BreakdownRow
+                  label="− HRA Exemption"
+                  caption="The part of your HRA excluded from tax, based on rent you actually pay."
+                  value={breakdown.hraExemption}
+                  muted
+                  negative
+                />
+                <BreakdownRow
+                  label="− 80C + 80D Deductions"
+                  caption="Investments and insurance premiums that reduce what you're taxed on."
+                  value={breakdown.otherDeductions}
+                  muted
+                  negative
+                />
               </>
             )}
-            <BreakdownRow label="Taxable Income" value={breakdown.annualTaxableIncome} bold />
-            <BreakdownRow label="Income Tax Payable (incl. cess)" value={breakdown.annualIncomeTax} bold />
+            <BreakdownRow
+              label="Taxable Income"
+              caption="What your income tax is actually calculated on."
+              value={breakdown.annualTaxableIncome}
+              bold
+            />
+            <BreakdownRow
+              label="Income Tax Payable (incl. cess)"
+              caption="What you owe the government for the year — deducted monthly as TDS."
+              value={breakdown.annualIncomeTax}
+              bold
+            />
           </div>
 
           <div className="mt-5 flex flex-col divide-y divide-line/60 overflow-hidden rounded-xl border-2 border-line text-sm">
             <BreakdownRow label="Gross Salary" value={breakdown.annualGrossSalary} bold />
-            <BreakdownRow label="− Employee PF Contribution" value={breakdown.annualEmployeePf} muted negative />
-            <BreakdownRow label="− Professional Tax" value={breakdown.annualProfessionalTax} muted negative />
+            <BreakdownRow
+              label="− Employee PF Contribution"
+              caption="Your own retirement contribution — deducted from your pay, even though it's still your money."
+              value={breakdown.annualEmployeePf}
+              muted
+              negative
+            />
+            <BreakdownRow
+              label="− Professional Tax"
+              caption="A small state-levied tax — several states charge none at all."
+              value={breakdown.annualProfessionalTax}
+              muted
+              negative
+            />
             <BreakdownRow label="− Income Tax (TDS, incl. cess)" value={breakdown.annualIncomeTax} muted negative />
-            <BreakdownRow label="In-Hand Salary (annual)" value={breakdown.annualInHand} bold />
-            <BreakdownRow label="In-Hand Salary (monthly)" value={breakdown.monthlyInHand} bold />
+            <BreakdownRow
+              label="In-Hand Salary (annual)"
+              caption="What actually lands in your bank account over the year."
+              value={breakdown.annualInHand}
+              highlight
+            />
+            <BreakdownRow
+              label="In-Hand Salary (monthly)"
+              caption="What actually lands in your bank account each month."
+              value={breakdown.monthlyInHand}
+              highlight
+            />
           </div>
 
           {breakdown.annualBonus > 0 && (
@@ -309,9 +404,15 @@ export default function CtcCalculator() {
                 Fixed vs. Variable — what&apos;s actually guaranteed
               </h3>
               <div className="mt-3 flex flex-col divide-y divide-line/60 overflow-hidden rounded-xl border-2 border-line text-sm">
-                <BreakdownRow label="Fixed In-Hand (monthly, guaranteed)" value={breakdown.monthlyFixedInHand} bold />
+                <BreakdownRow
+                  label="Fixed In-Hand (monthly, guaranteed)"
+                  caption="Lands in your account every month, regardless of performance."
+                  value={breakdown.monthlyFixedInHand}
+                  highlight
+                />
                 <BreakdownRow
                   label="Variable Pay, net of tax (annual, if 100% achieved)"
+                  caption="What you'd get if your bonus is paid in full — not guaranteed."
                   value={breakdown.annualVariableInHandAt100Pct}
                 />
               </div>
@@ -392,9 +493,7 @@ export default function CtcCalculator() {
           {regime === "old"
             ? "Assumes the Old Tax Regime, with the HRA/80C/80D details you entered above — the HRA exemption in particular depends heavily on actual rent paid, so adjust it to match your situation."
             : "Assumes the New Tax Regime (FY 2025-26 slabs — the default regime since most offer letters use it unless you opt out)."}{" "}
-          Also assumes typical Basic/HRA/PF conventions, not any specific employer&apos;s actual
-          policy. Your real payslip may differ — this is meant to build intuition, not replace your
-          offer letter or a CA.
+          This is meant to build intuition about how CTC splits, not replace your offer letter or a CA.
         </p>
       </div>
 
@@ -426,10 +525,19 @@ function SummaryCard({
 }) {
   return (
     <div
-      className={`rounded-xl border-2 p-5 ${highlight ? "border-sky-400 bg-sky-50" : "border-line bg-white"}`}
+      className={`relative rounded-xl border-2 p-5 ${
+        highlight ? "border-sky-400 bg-sky-50 shadow-[0_8px_24px_-8px_rgba(56,189,248,0.5)]" : "border-line bg-white"
+      }`}
     >
+      {highlight && (
+        <span className="absolute -top-3 left-5 rounded-full bg-sky-400 px-3 py-1 text-[10px] font-bold tracking-wide text-slate-900 uppercase">
+          What you actually get
+        </span>
+      )}
       <div className="text-xs font-bold tracking-wide uppercase opacity-60">{label}</div>
-      <div className="mt-1 font-display text-2xl font-bold">{formatInr(annual / 12)}</div>
+      <div className={`mt-1 font-display font-bold ${highlight ? "text-3xl text-sky-900" : "text-2xl"}`}>
+        {formatInr(annual / 12)}
+      </div>
       <div className="text-xs opacity-60">per month</div>
       <div className="mt-2 text-sm font-semibold opacity-70">{formatInr(annual)} / year</div>
       <div className="text-xs opacity-50">{sub}</div>
@@ -439,23 +547,40 @@ function SummaryCard({
 
 function BreakdownRow({
   label,
+  caption,
   value,
   bold,
   muted,
   negative,
+  highlight,
 }: {
   label: string;
+  /** A short, plain-language note shown under the label — what this line actually means, not just its name. */
+  caption?: string;
   value: number;
   bold?: boolean;
   muted?: boolean;
   negative?: boolean;
+  /** The one number on the page that matters most — a stronger visual treatment than bold, reserved for actual take-home figures. */
+  highlight?: boolean;
 }) {
   return (
     <div
-      className={`flex items-center justify-between px-4 py-3 ${bold ? "bg-slate-50 font-bold" : muted ? "opacity-60" : ""}`}
+      className={`flex items-center justify-between gap-4 px-4 py-3 ${
+        highlight
+          ? "bg-sky-50 font-bold text-sky-900"
+          : bold
+            ? "bg-slate-50 font-bold"
+            : muted
+              ? "opacity-60"
+              : ""
+      }`}
     >
-      <span>{label}</span>
       <span>
+        {label}
+        {caption && <span className="mt-0.5 block text-xs font-normal opacity-60">{caption}</span>}
+      </span>
+      <span className="shrink-0">
         {negative ? "− " : ""}
         {formatInr(value)}
       </span>
