@@ -177,10 +177,10 @@ export default function ToolsGrid() {
     <section className="bg-white">
       <Reveal className="mx-auto max-w-[1400px] px-6 py-20 md:px-10 lg:px-16 lg:py-[110px]">
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          <PdfRookieCard />
-          <WordCard />
           <DefineYouCard />
           <CtcCalculatorCard />
+          <PdfRookieCard />
+          <WordCard />
           <MoreToolsCard />
         </div>
       </Reveal>
