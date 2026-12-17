@@ -3,8 +3,10 @@ import { asc, desc } from "drizzle-orm";
 
 import DemoRequestsClient from "@/components/admin/DemoRequestsClient";
 import EnrollmentsClient from "@/components/admin/EnrollmentsClient";
+import MonthlyTrendChart from "@/components/admin/MonthlyTrendChart";
 import { db } from "@/lib/db";
 import { demoRequests, enrollments, payments } from "@/lib/db/schema";
+import { bucketByMonth } from "@/lib/monthlyTrend";
 
 /** Admin pages read live data on every request — never statically prerendered/cached. */
 export const dynamic = "force-dynamic";
@@ -33,11 +35,16 @@ export default async function AdminEnrollmentsPage() {
     createdAt: r.createdAt.toISOString(),
   }));
 
+  // New enrollments (leads entering the funnel) by the month they were created.
+  const enrollmentTrend = bucketByMonth(enrollmentRows.map((e) => e.createdAt));
+
   return (
     <div className="mx-auto max-w-[1200px] px-6 py-16">
       <Link href="/admin" className="text-sm text-sky-700 hover:underline">
         ← Admin
       </Link>
+
+      <MonthlyTrendChart title="New Enrollments by Month" data={enrollmentTrend} />
 
       <EnrollmentsClient initialEnrollments={initialEnrollments} />
 
