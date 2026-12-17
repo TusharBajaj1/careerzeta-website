@@ -7,7 +7,6 @@ import { getBooksClosedThrough } from "@/lib/accountingLock";
 import { db } from "@/lib/db";
 import { creditNotes, enrollments, payments } from "@/lib/db/schema";
 import { computeGst } from "@/lib/invoice";
-import { formatPaiseAsInr } from "@/lib/money";
 import { sumByMonth } from "@/lib/monthlyTrend";
 
 /** Admin pages read live data on every request — never statically prerendered/cached. */
@@ -69,12 +68,7 @@ export default async function AdminInvoicesPage() {
         ← Admin
       </Link>
 
-      <MonthlyTrendChart
-        title="Revenue by Month (excl. GST)"
-        data={revenueTrend}
-        formatValue={(paise) => `₹${(paise / 10000000).toFixed(1)}L`}
-        formatTotal={formatPaiseAsInr}
-      />
+      <MonthlyTrendChart title="Revenue by Month (excl. GST)" data={revenueTrend} valueFormat="revenue" />
 
       <InvoicesClient
         initialInvoices={initialInvoices}
