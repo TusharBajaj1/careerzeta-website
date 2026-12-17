@@ -20,7 +20,11 @@ export type RegistrationRow = {
   programSlug: string;
   totalFee: number;
   amountPaid: number;
-  /** What was actually paid at the registration stage — stays fixed even once amountPaid grows past it toward fully_paid. */
+  /**
+   * What was actually paid at the registration stage — stays fixed even once amountPaid grows
+   * past it toward fully_paid. For a candidate who paid the full fee in one go (no distinct
+   * registration-fee payment), this equals their full amountPaid instead.
+   */
   registrationFeePaid: number;
   status: "registration_paid" | "fully_paid";
 };

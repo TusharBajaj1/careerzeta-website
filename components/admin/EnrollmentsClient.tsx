@@ -166,7 +166,7 @@ export default function EnrollmentsClient({
         </div>
       </div>
 
-      <div className="mt-6 grid grid-cols-3 gap-4 rounded-2xl border-2 border-line bg-slate-50 p-5">
+      <div className="mt-6 grid grid-cols-2 gap-4 rounded-2xl border-2 border-line bg-slate-50 p-5">
         <div>
           <div className="text-xs font-bold tracking-wide uppercase opacity-60">Amount Collected</div>
           <div className="mt-1 font-display text-2xl font-bold text-green-700">
@@ -179,7 +179,7 @@ export default function EnrollmentsClient({
             {formatPaiseAsInr(summary.revenue)}
           </div>
         </div>
-        <div>
+        <div className="col-span-2">
           <div className="text-xs font-bold tracking-wide uppercase opacity-60">Amount Pending</div>
           <div className="mt-1 font-display text-2xl font-bold text-amber-700">
             {formatPaiseAsInr(summary.pending)}

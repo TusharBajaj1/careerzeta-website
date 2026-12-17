@@ -11,43 +11,58 @@ import { bucketByMonth } from "@/lib/monthlyTrend";
 export const dynamic = "force-dynamic";
 
 export default async function AdminRegistrationsPage() {
-  // Anyone who actually went through the registration-fee path — not just
-  // anyone registration_paid/fully_paid, since a candidate can also reach
-  // fully_paid by paying the full fee in one go, with no registration
-  // letter ever issued for them. Also keyed by enrollment so we can show
-  // the actual registration-fee amount, not the enrollment's cumulative
-  // amountPaid — for an Admitted (fully_paid) candidate that total now
-  // equals the whole fee, not just what they paid at registration.
-  const registrationPaymentRows = await db
-    .select({ enrollmentId: payments.enrollmentId, amount: payments.amount, paidAt: payments.paidAt })
-    .from(payments)
-    .where(and(eq(payments.type, "registration"), eq(payments.status, "paid")));
+  // Every enrollment that has registered, whether or not they went through a
+  // distinct registration-fee payment — a candidate who paid the full fee in
+  // one go is still registered, just without a separate registration-fee
+  // step. This must include every fully_paid enrollment unconditionally, so
+  // Admissions (which is exactly status=fully_paid) is always a subset of
+  // Registrations and the two counts never disagree.
+  const rows = await db
+    .select()
+    .from(enrollments)
+    .where(inArray(enrollments.status, ["registration_paid", "fully_paid"]))
+    .orderBy(desc(enrollments.createdAt));
+
+  const enrollmentIds = rows.map((r) => r.id);
+  const paidPaymentRows = enrollmentIds.length
+    ? await db
+        .select({
+          enrollmentId: payments.enrollmentId,
+          type: payments.type,
+          amount: payments.amount,
+          paidAt: payments.paidAt,
+        })
+        .from(payments)
+        .where(and(inArray(payments.enrollmentId, enrollmentIds), eq(payments.status, "paid")))
+    : [];
 
   const registrationFeeByEnrollment = new Map<number, number>();
-  // Earliest registration payment per enrollment — the date they actually registered.
-  const registeredAtByEnrollment = new Map<number, Date>();
-  for (const p of registrationPaymentRows) {
-    registrationFeeByEnrollment.set(p.enrollmentId, (registrationFeeByEnrollment.get(p.enrollmentId) ?? 0) + p.amount);
+  // Earliest registration-fee payment per enrollment — the date they actually
+  // registered. Falls back to the earliest paid payment of any type for a
+  // candidate who paid the full fee in one shot, with no distinct
+  // registration-fee payment ever recorded.
+  const earliestRegistrationPaymentAt = new Map<number, Date>();
+  const earliestAnyPaymentAt = new Map<number, Date>();
+  for (const p of paidPaymentRows) {
+    if (p.type === "registration") {
+      registrationFeeByEnrollment.set(p.enrollmentId, (registrationFeeByEnrollment.get(p.enrollmentId) ?? 0) + p.amount);
+      if (p.paidAt) {
+        const existing = earliestRegistrationPaymentAt.get(p.enrollmentId);
+        if (!existing || p.paidAt < existing) earliestRegistrationPaymentAt.set(p.enrollmentId, p.paidAt);
+      }
+    }
     if (p.paidAt) {
-      const existing = registeredAtByEnrollment.get(p.enrollmentId);
-      if (!existing || p.paidAt < existing) registeredAtByEnrollment.set(p.enrollmentId, p.paidAt);
+      const existing = earliestAnyPaymentAt.get(p.enrollmentId);
+      if (!existing || p.paidAt < existing) earliestAnyPaymentAt.set(p.enrollmentId, p.paidAt);
     }
   }
-  const registeredEnrollmentIds = [...registrationFeeByEnrollment.keys()];
-  const registrationTrend = bucketByMonth([...registeredAtByEnrollment.values()]);
 
-  const rows = registeredEnrollmentIds.length
-    ? await db
-        .select()
-        .from(enrollments)
-        .where(
-          and(
-            inArray(enrollments.id, registeredEnrollmentIds),
-            inArray(enrollments.status, ["registration_paid", "fully_paid"]),
-          ),
-        )
-        .orderBy(desc(enrollments.createdAt))
-    : [];
+  const registeredAtByEnrollment = new Map<number, Date>();
+  for (const id of enrollmentIds) {
+    const at = earliestRegistrationPaymentAt.get(id) ?? earliestAnyPaymentAt.get(id);
+    if (at) registeredAtByEnrollment.set(id, at);
+  }
+  const registrationTrend = bucketByMonth([...registeredAtByEnrollment.values()]);
 
   const initialRegistrations = rows.map((r) => ({
     id: r.id,
@@ -57,7 +72,10 @@ export default async function AdminRegistrationsPage() {
     programSlug: r.programSlug,
     totalFee: r.totalFee,
     amountPaid: r.amountPaid,
-    registrationFeePaid: registrationFeeByEnrollment.get(r.id) ?? 0,
+    // Distinct registration-fee payment if there was one; otherwise this
+    // candidate paid everything in one go, so the whole amountPaid is what
+    // was collected from them at registration.
+    registrationFeePaid: registrationFeeByEnrollment.get(r.id) ?? r.amountPaid,
     status: r.status as "registration_paid" | "fully_paid",
   }));
 
