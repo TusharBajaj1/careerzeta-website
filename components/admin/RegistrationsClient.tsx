@@ -4,8 +4,13 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Download } from "lucide-react";
 
+import { GST_RATE_PERCENT } from "@/lib/company";
 import { PROGRAMS } from "@/lib/content";
 import { formatPaiseAsInr } from "@/lib/money";
+
+function revenueExclGst(amountPaise: number): number {
+  return Math.round(amountPaise / (1 + GST_RATE_PERCENT / 100));
+}
 
 export type RegistrationRow = {
   id: number;
@@ -73,7 +78,8 @@ function RegistrationsTable({ rows, emptyMessage }: { rows: RegistrationRow[]; e
             <tr className="border-b-2 border-line text-xs tracking-wide uppercase opacity-60">
               <th className="py-2 pr-4">Candidate</th>
               <th className="py-2 pr-4">Program</th>
-              <th className="py-2 pr-4">Registration Fee Paid</th>
+              <th className="py-2 pr-4">Amount Collected</th>
+              <th className="py-2 pr-4">Revenue (excl. GST)</th>
               <th className="py-2 pr-4">Remaining</th>
               <th className="py-2 pr-4"></th>
             </tr>
@@ -144,6 +150,7 @@ function RegistrationRowItem({ registration }: { registration: RegistrationRow }
       </td>
       <td className="py-3 pr-4 opacity-70">{programName}</td>
       <td className="py-3 pr-4 font-semibold">{formatPaiseAsInr(registration.registrationFeePaid)}</td>
+      <td className="py-3 pr-4 font-semibold">{formatPaiseAsInr(revenueExclGst(registration.registrationFeePaid))}</td>
       <td className="py-3 pr-4 font-semibold">{formatPaiseAsInr(Math.max(remaining, 0))}</td>
       <td className="py-3 pr-4">
         <div className="flex flex-wrap items-center gap-3">

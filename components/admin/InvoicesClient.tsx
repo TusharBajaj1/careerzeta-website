@@ -4,6 +4,7 @@ import { Fragment, useMemo, useState } from "react";
 import Link from "next/link";
 import { Download } from "lucide-react";
 
+import { GST_RATE_PERCENT } from "@/lib/company";
 import { PROGRAMS } from "@/lib/content";
 import { formatPaiseAsInr } from "@/lib/money";
 
@@ -60,8 +61,13 @@ export default function InvoicesClient({
   /** Cancelled invoices are void — excluded from revenue the same way they're excluded from any accounting record. */
   const summary = useMemo(() => {
     const active = invoices.filter((inv) => !inv.invoiceCancelled);
-    const totalRevenue = active.reduce((sum, inv) => sum + inv.amount, 0);
+    const totalCollected = active.reduce((sum, inv) => sum + inv.amount, 0);
+    const totalRevenue = active.reduce(
+      (sum, inv) => sum + Math.round(inv.amount / (1 + GST_RATE_PERCENT / 100)),
+      0,
+    );
     return {
+      totalCollected,
       totalRevenue,
       count: active.length,
       cancelledCount: invoices.length - active.length,
@@ -305,17 +311,23 @@ export default function InvoicesClient({
         Send/Resend does.
       </p>
 
-      <div className="mt-6 grid grid-cols-2 gap-4 rounded-2xl border-2 border-line bg-slate-50 p-5">
+      <div className="mt-6 grid grid-cols-3 gap-4 rounded-2xl border-2 border-line bg-slate-50 p-5">
         <div>
-          <div className="text-xs font-bold tracking-wide uppercase opacity-60">Total Revenue</div>
+          <div className="text-xs font-bold tracking-wide uppercase opacity-60">Amount Collected</div>
           <div className="mt-1 font-display text-2xl font-bold text-green-700">
-            {formatPaiseAsInr(summary.totalRevenue)}
+            {formatPaiseAsInr(summary.totalCollected)}
           </div>
           {summary.cancelledCount > 0 && (
             <div className="mt-0.5 text-xs opacity-50">
               excludes {summary.cancelledCount} cancelled invoice{summary.cancelledCount === 1 ? "" : "s"}
             </div>
           )}
+        </div>
+        <div>
+          <div className="text-xs font-bold tracking-wide uppercase opacity-60">Revenue (excl. GST)</div>
+          <div className="mt-1 font-display text-2xl font-bold text-sky-700">
+            {formatPaiseAsInr(summary.totalRevenue)}
+          </div>
         </div>
         <div>
           <div className="text-xs font-bold tracking-wide uppercase opacity-60">Invoices Issued</div>

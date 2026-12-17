@@ -51,8 +51,9 @@ export default async function AdminInvoicesPage() {
 
   // Taxable value (GST excluded), not the GST-inclusive amount — the GST
   // portion is collected on the government's behalf, not actual revenue.
-  // Matches the existing "Total Revenue" box: cancelled invoices excluded,
-  // credit notes not netted out (same definition, so the two numbers agree).
+  // Matches the page's own "Revenue (excl. GST)" summary box: cancelled
+  // invoices excluded, credit notes not netted out (same definition, so the
+  // two numbers agree).
   const revenueTrend = sumByMonth(
     rows
       .filter((r) => !r.invoiceCancelled)

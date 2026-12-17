@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Download, Plus } from "lucide-react";
 
 import { defaultAdmissionLetterBody } from "@/lib/admissionLetterTemplate";
+import { GST_RATE_PERCENT } from "@/lib/company";
 import { PROGRAMS } from "@/lib/content";
 import { INDIAN_STATE_NAMES } from "@/lib/indianStates";
 import { formatPaiseAsInr, paiseToRupees } from "@/lib/money";
@@ -114,8 +115,9 @@ export default function EnrollmentsClient({
   const summary = useMemo(() => {
     const live = enrollments.filter((e) => e.status !== "cancelled");
     const received = live.reduce((sum, e) => sum + e.amountPaid, 0);
+    const revenue = live.reduce((sum, e) => sum + Math.round(e.amountPaid / (1 + GST_RATE_PERCENT / 100)), 0);
     const pending = live.reduce((sum, e) => sum + Math.max(e.totalFee - e.amountPaid, 0), 0);
-    return { received, pending };
+    return { received, revenue, pending };
   }, [enrollments]);
 
   const statusCounts = useMemo(() => {
@@ -164,11 +166,17 @@ export default function EnrollmentsClient({
         </div>
       </div>
 
-      <div className="mt-6 grid grid-cols-2 gap-4 rounded-2xl border-2 border-line bg-slate-50 p-5">
+      <div className="mt-6 grid grid-cols-3 gap-4 rounded-2xl border-2 border-line bg-slate-50 p-5">
         <div>
-          <div className="text-xs font-bold tracking-wide uppercase opacity-60">Amount Received</div>
+          <div className="text-xs font-bold tracking-wide uppercase opacity-60">Amount Collected</div>
           <div className="mt-1 font-display text-2xl font-bold text-green-700">
             {formatPaiseAsInr(summary.received)}
+          </div>
+        </div>
+        <div>
+          <div className="text-xs font-bold tracking-wide uppercase opacity-60">Revenue (excl. GST)</div>
+          <div className="mt-1 font-display text-2xl font-bold text-sky-700">
+            {formatPaiseAsInr(summary.revenue)}
           </div>
         </div>
         <div>

@@ -5,8 +5,13 @@ import Link from "next/link";
 import { Download } from "lucide-react";
 
 import { defaultAdmissionLetterBody } from "@/lib/admissionLetterTemplate";
+import { GST_RATE_PERCENT } from "@/lib/company";
 import { PROGRAMS } from "@/lib/content";
 import { formatPaiseAsInr } from "@/lib/money";
+
+function revenueExclGst(amountPaise: number): number {
+  return Math.round(amountPaise / (1 + GST_RATE_PERCENT / 100));
+}
 
 export type AdmissionRow = {
   id: number;
@@ -55,7 +60,8 @@ export default function AdmissionsClient({ initialAdmissions }: { initialAdmissi
               <tr className="border-b-2 border-line text-xs tracking-wide uppercase opacity-60">
                 <th className="py-2 pr-4">Candidate</th>
                 <th className="py-2 pr-4">Program</th>
-                <th className="py-2 pr-4">Fee Paid</th>
+                <th className="py-2 pr-4">Amount Collected</th>
+                <th className="py-2 pr-4">Revenue (excl. GST)</th>
                 <th className="py-2 pr-4">Batch Details</th>
                 <th className="py-2 pr-4">Admission Letter</th>
                 <th className="py-2 pr-4"></th>
@@ -139,6 +145,7 @@ function AdmissionRowItem({
         </td>
         <td className="py-3 pr-4 opacity-70">{programName}</td>
         <td className="py-3 pr-4 font-semibold">{formatPaiseAsInr(admission.totalFee)}</td>
+        <td className="py-3 pr-4 font-semibold">{formatPaiseAsInr(revenueExclGst(admission.totalFee))}</td>
         <td className="py-3 pr-4">
           {editingBatch ? (
             <div className="flex min-w-[220px] flex-wrap items-center gap-2">
@@ -215,7 +222,7 @@ function AdmissionRowItem({
       </tr>
       {editingLetter && (
         <tr className="border-b border-line/60">
-          <td colSpan={6} className="bg-slate-50 py-4 pr-4">
+          <td colSpan={7} className="bg-slate-50 py-4 pr-4">
             <LetterBodyEditor
               admission={admission}
               programName={programName}
