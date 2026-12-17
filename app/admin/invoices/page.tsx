@@ -2,9 +2,13 @@ import Link from "next/link";
 import { desc, eq, isNotNull } from "drizzle-orm";
 
 import InvoicesClient from "@/components/admin/InvoicesClient";
+import MonthlyTrendChart from "@/components/admin/MonthlyTrendChart";
 import { getBooksClosedThrough } from "@/lib/accountingLock";
 import { db } from "@/lib/db";
 import { creditNotes, enrollments, payments } from "@/lib/db/schema";
+import { computeGst } from "@/lib/invoice";
+import { formatPaiseAsInr } from "@/lib/money";
+import { sumByMonth } from "@/lib/monthlyTrend";
 
 /** Admin pages read live data on every request — never statically prerendered/cached. */
 export const dynamic = "force-dynamic";
@@ -46,11 +50,31 @@ export default async function AdminInvoicesPage() {
 
   const booksClosedThrough = await getBooksClosedThrough();
 
+  // Taxable value (GST excluded), not the GST-inclusive amount — the GST
+  // portion is collected on the government's behalf, not actual revenue.
+  // Matches the existing "Total Revenue" box: cancelled invoices excluded,
+  // credit notes not netted out (same definition, so the two numbers agree).
+  const revenueTrend = sumByMonth(
+    rows
+      .filter((r) => !r.invoiceCancelled)
+      .map((r) => ({
+        date: r.paidAt ?? r.createdAt,
+        amount: computeGst(r.amount, null).taxableValuePaise,
+      })),
+  );
+
   return (
     <div className="mx-auto max-w-[1200px] px-6 py-16">
       <Link href="/admin" className="text-sm text-sky-700 hover:underline">
         ← Admin
       </Link>
+
+      <MonthlyTrendChart
+        title="Revenue by Month (excl. GST)"
+        data={revenueTrend}
+        formatValue={(paise) => `₹${(paise / 10000000).toFixed(1)}L`}
+        formatTotal={formatPaiseAsInr}
+      />
 
       <InvoicesClient
         initialInvoices={initialInvoices}
