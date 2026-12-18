@@ -42,7 +42,12 @@ export async function sendAdmissionLetter(
   const programName = PROGRAMS.find((p) => p.slug === enrollment.programSlug)?.name ?? enrollment.programSlug;
   const bodyText =
     enrollment.admissionLetterBody?.trim() ||
-    defaultAdmissionLetterBody({ candidateName: enrollment.candidateName, programName, totalFeePaise: enrollment.totalFee });
+    defaultAdmissionLetterBody({
+      candidateName: enrollment.candidateName,
+      programName,
+      totalFeePaise: enrollment.totalFee,
+      amountPaidPaise: enrollment.amountPaid,
+    });
   const admissionNumber = await ensureAdmissionNumber(enrollment);
 
   let pdf: Buffer;
@@ -55,6 +60,7 @@ export async function sendAdmissionLetter(
       candidatePhone: enrollment.candidatePhone,
       programName,
       totalFeePaise: enrollment.totalFee,
+      amountPaidPaise: enrollment.amountPaid,
       batchDetails: enrollment.batchDetails,
       bodyText,
     });
@@ -68,6 +74,7 @@ export async function sendAdmissionLetter(
     { filename: admissionLetterFilename(enrollment.candidateName, admissionNumber), content: pdf, contentType: "application/pdf" },
   ];
 
+  const balanceDue = enrollment.totalFee - enrollment.amountPaid;
   const sent = await sendMail({
     to: enrollment.candidateEmail,
     cc: CONTACT.email,
@@ -75,7 +82,9 @@ export async function sendAdmissionLetter(
     text: [
       `Hi ${enrollment.candidateName},`,
       ``,
-      `Great news — your fee payment of ${formatPaiseAsInr(enrollment.totalFee)} for ${programName} has been received in full, and your admission is now confirmed.`,
+      balanceDue > 0
+        ? `Great news — we've received ${formatPaiseAsInr(enrollment.amountPaid)} towards your fee for ${programName}, and your admission is now confirmed. Your admission letter (attached) has the fee breakup, including the balance of ${formatPaiseAsInr(balanceDue)} still due.`
+        : `Great news — your fee payment of ${formatPaiseAsInr(enrollment.totalFee)} for ${programName} has been received in full, and your admission is now confirmed.`,
       ``,
       `Your admission letter is attached. Our team will be in touch shortly with your batch and onboarding details.`,
       ``,
@@ -107,7 +116,12 @@ export async function resendAdmissionLetter(
   const programName = PROGRAMS.find((p) => p.slug === enrollment.programSlug)?.name ?? enrollment.programSlug;
   const bodyText =
     enrollment.admissionLetterBody?.trim() ||
-    defaultAdmissionLetterBody({ candidateName: enrollment.candidateName, programName, totalFeePaise: enrollment.totalFee });
+    defaultAdmissionLetterBody({
+      candidateName: enrollment.candidateName,
+      programName,
+      totalFeePaise: enrollment.totalFee,
+      amountPaidPaise: enrollment.amountPaid,
+    });
   const admissionNumber = await ensureAdmissionNumber(enrollment);
 
   let pdf: Buffer;
@@ -120,6 +134,7 @@ export async function resendAdmissionLetter(
       candidatePhone: enrollment.candidatePhone,
       programName,
       totalFeePaise: enrollment.totalFee,
+      amountPaidPaise: enrollment.amountPaid,
       batchDetails: enrollment.batchDetails,
       bodyText,
     });

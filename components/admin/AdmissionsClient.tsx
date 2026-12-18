@@ -20,6 +20,8 @@ export type AdmissionRow = {
   candidatePhone: string;
   programSlug: string;
   totalFee: number;
+  /** Admission can now happen at 50% paid (lib/admission.ts), so this may be less than totalFee — a balance can still be outstanding here. */
+  amountPaid: number;
   batchDetails: string | null;
   admissionLetterBody: string | null;
   admissionNumber: string | null;
@@ -47,7 +49,8 @@ export default function AdmissionsClient({ initialAdmissions }: { initialAdmissi
         </Link>
       </div>
       <p className="mt-2 text-sm opacity-60">
-        Every candidate who has completed full payment. Set their batch, edit the letter&apos;s wording if
+        Every candidate who has paid at least 50% of their fee — a balance may still be
+        outstanding (chase it from Enrollments). Set their batch, edit the letter&apos;s wording if
         needed, then send or resend — it always picks up whatever&apos;s saved at send time.
       </p>
 
@@ -62,6 +65,7 @@ export default function AdmissionsClient({ initialAdmissions }: { initialAdmissi
                 <th className="py-2 pr-4">Program</th>
                 <th className="py-2 pr-4">Amount Collected</th>
                 <th className="py-2 pr-4">Revenue (excl. GST)</th>
+                <th className="py-2 pr-4">Remaining</th>
                 <th className="py-2 pr-4">Batch Details</th>
                 <th className="py-2 pr-4">Admission Letter</th>
                 <th className="py-2 pr-4"></th>
@@ -93,6 +97,7 @@ function AdmissionRowItem({
   const [editingLetter, setEditingLetter] = useState(false);
 
   const programName = PROGRAMS.find((p) => p.slug === admission.programSlug)?.name ?? admission.programSlug;
+  const remaining = Math.max(admission.totalFee - admission.amountPaid, 0);
 
   async function handleSaveBatch() {
     setSavingBatch(true);
@@ -144,8 +149,11 @@ function AdmissionRowItem({
           <div className="text-xs opacity-60">{admission.candidateEmail}</div>
         </td>
         <td className="py-3 pr-4 opacity-70">{programName}</td>
-        <td className="py-3 pr-4 font-semibold">{formatPaiseAsInr(admission.totalFee)}</td>
-        <td className="py-3 pr-4 font-semibold">{formatPaiseAsInr(revenueExclGst(admission.totalFee))}</td>
+        <td className="py-3 pr-4 font-semibold">{formatPaiseAsInr(admission.amountPaid)}</td>
+        <td className="py-3 pr-4 font-semibold">{formatPaiseAsInr(revenueExclGst(admission.amountPaid))}</td>
+        <td className="py-3 pr-4 font-semibold">
+          {remaining > 0 ? <span className="text-amber-700">{formatPaiseAsInr(remaining)}</span> : "—"}
+        </td>
         <td className="py-3 pr-4">
           {editingBatch ? (
             <div className="flex min-w-[220px] flex-wrap items-center gap-2">
@@ -222,7 +230,7 @@ function AdmissionRowItem({
       </tr>
       {editingLetter && (
         <tr className="border-b border-line/60">
-          <td colSpan={7} className="bg-slate-50 py-4 pr-4">
+          <td colSpan={8} className="bg-slate-50 py-4 pr-4">
             <LetterBodyEditor
               admission={admission}
               programName={programName}
@@ -251,6 +259,7 @@ function LetterBodyEditor({
     candidateName: admission.candidateName,
     programName,
     totalFeePaise: admission.totalFee,
+    amountPaidPaise: admission.amountPaid,
   });
   const [text, setText] = useState(admission.admissionLetterBody ?? defaultText);
   const [saving, setSaving] = useState(false);

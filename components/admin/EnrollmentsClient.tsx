@@ -4,6 +4,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { Download, Plus } from "lucide-react";
 
+import { isAdmitted } from "@/lib/admission";
 import { defaultAdmissionLetterBody } from "@/lib/admissionLetterTemplate";
 import { GST_RATE_PERCENT } from "@/lib/company";
 import { PROGRAMS } from "@/lib/content";
@@ -49,6 +50,8 @@ export type EnrollmentRow = {
   admissionLetterBody: string | null;
   admissionNumber: string | null;
   admissionLetterSentAt: string | null;
+  paymentCompletedEmailSent: boolean;
+  paymentCompletedEmailSentAt: string | null;
   createdAt: string;
   payments: PaymentRow[];
 };
@@ -919,7 +922,28 @@ function EnrollmentCard({
         </div>
       )}
 
-      {enrollment.status === "fully_paid" && (
+      {enrollment.status !== "cancelled" && remaining > 0 && (
+        <div className="mt-4">
+          <div className="flex flex-wrap items-center gap-3 text-sm">
+            <div className="text-xs font-bold tracking-wide uppercase opacity-60">Payment Reminder</div>
+            <PaymentReminderControl enrollment={enrollment} />
+          </div>
+        </div>
+      )}
+
+      {enrollment.amountPaid >= enrollment.totalFee && enrollment.amountPaid > 0 && (
+        <div className="mt-4">
+          <div className="flex flex-wrap items-center gap-3 text-sm">
+            <div className="text-xs font-bold tracking-wide uppercase opacity-60">Payment Completed Email</div>
+            <span className={enrollment.paymentCompletedEmailSent ? "font-semibold text-green-700" : "opacity-60"}>
+              {enrollment.paymentCompletedEmailSent ? "Sent" : "Not sent"}
+            </span>
+            <PaymentCompletedEmailControl enrollment={enrollment} onSent={onChanged} />
+          </div>
+        </div>
+      )}
+
+      {isAdmitted(enrollment.amountPaid, enrollment.totalFee) && (
         <div className="mt-4">
           <div className="flex flex-wrap items-center gap-3 text-sm">
             <div className="text-xs font-bold tracking-wide uppercase opacity-60">Admission Letter</div>
@@ -1445,6 +1469,78 @@ function AdmissionLetterControl({ enrollment, onSent }: { enrollment: Enrollment
   );
 }
 
+/** A plain, one-off nudge email about the remaining balance — manual only, no tracking of when or how often it's been sent, just a trigger the admin clicks whenever they want to chase a candidate. */
+function PaymentReminderControl({ enrollment }: { enrollment: EnrollmentRow }) {
+  const [sending, setSending] = useState(false);
+
+  async function handleSend() {
+    if (!confirm(`Send a payment reminder to ${enrollment.candidateEmail}?`)) return;
+
+    setSending(true);
+    const res = await fetch(`/api/admin/enrollments/${enrollment.id}/send-payment-reminder`, { method: "POST" });
+    const data = await res.json().catch(() => ({}));
+    setSending(false);
+
+    if (!res.ok) {
+      alert("Couldn't send the reminder — try again.");
+      return;
+    }
+    if (!data.sent) {
+      alert("Reminder processed, but the email couldn't be sent — check the address and try again.");
+    } else {
+      alert(`Sent to ${enrollment.candidateEmail}.`);
+    }
+  }
+
+  return (
+    <button onClick={handleSend} disabled={sending} className="text-sky-700 hover:underline disabled:opacity-50">
+      {sending ? "Sending…" : "Send Reminder"}
+    </button>
+  );
+}
+
+/** Confirms the fee has been received in full — separate from the admission letter, since admission can now happen earlier at 50% paid (lib/admission.ts). Same resend-vs-fresh label as the other letter controls, but there's no PDF here, just a plain email. */
+function PaymentCompletedEmailControl({ enrollment, onSent }: { enrollment: EnrollmentRow; onSent: () => void }) {
+  const [sending, setSending] = useState(false);
+  const label = enrollment.paymentCompletedEmailSent ? "Resend" : "Send";
+
+  async function handleSend() {
+    if (
+      !confirm(
+        enrollment.paymentCompletedEmailSent
+          ? `Resend the payment-completed email to ${enrollment.candidateEmail}?`
+          : `Send a payment-completed email to ${enrollment.candidateEmail}?`,
+      )
+    ) {
+      return;
+    }
+
+    setSending(true);
+    const res = await fetch(`/api/admin/enrollments/${enrollment.id}/send-payment-completed-email`, {
+      method: "POST",
+    });
+    const data = await res.json().catch(() => ({}));
+    setSending(false);
+
+    if (!res.ok) {
+      alert("Couldn't send the email — try again.");
+      return;
+    }
+    if (!data.sent) {
+      alert("Processed, but the email couldn't be sent — check the address and try again.");
+    } else {
+      alert(`Sent to ${enrollment.candidateEmail}.`);
+    }
+    onSent();
+  }
+
+  return (
+    <button onClick={handleSend} disabled={sending} className="text-sky-700 hover:underline disabled:opacity-50">
+      {sending ? "Sending…" : label}
+    </button>
+  );
+}
+
 /**
  * The admission letter's editable message — fully admin-controlled per
  * enrollment rather than fixed in code, since wording is expected to
@@ -1466,6 +1562,7 @@ function LetterBodyEditor({
     candidateName: enrollment.candidateName,
     programName,
     totalFeePaise: enrollment.totalFee,
+    amountPaidPaise: enrollment.amountPaid,
   });
   const [text, setText] = useState(enrollment.admissionLetterBody ?? defaultText);
   const [saving, setSaving] = useState(false);

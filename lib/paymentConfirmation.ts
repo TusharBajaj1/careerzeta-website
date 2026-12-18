@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
 
+import { isAdmitted } from "@/lib/admission";
 import { ensureAdmissionNumber } from "@/lib/admissionNumber";
 import { db } from "@/lib/db";
 import { coupons, enrollments, payments } from "@/lib/db/schema";
@@ -27,15 +28,17 @@ export function paymentDerivedStatus(
  * cancelled/refund_requested status alone — those are manual states, not
  * ones payment progress should silently overwrite.
  *
- * If this drops the enrollment out of fully_paid (its one payment that
- * made it fully_paid just got reassigned away), also clears its admission
- * number and admission-letter-sent state — that candidate was never
- * actually admitted, so those shouldn't keep looking like they were.
- * Clearing admissionNumber doesn't reuse or re-sequence it; the gapless
- * sequence it came from only ever moves forward, it just stops being
- * shown against an admission that didn't happen. If this enrollment
- * later reaches fully_paid for real, it gets a fresh number and the
- * admission letter shows as not-yet-sent, as it should.
+ * If this drops the enrollment back below the admission threshold (see
+ * lib/admission.ts — a payment that had pushed it over 50% just got
+ * reassigned away), also clears its admission number and
+ * admission-letter-sent state — that candidate isn't actually admitted
+ * anymore, so those shouldn't keep looking like they are. Clearing
+ * admissionNumber doesn't reuse or re-sequence it; the gapless sequence it
+ * came from only ever moves forward, it just stops being shown against an
+ * admission that didn't happen. If this enrollment crosses the threshold
+ * again for real, it gets a fresh number and the admission letter shows as
+ * not-yet-sent, as it should. Also clears the payment-completed-email
+ * state if it drops out of fully_paid, for the same reason.
  */
 export async function recomputeEnrollmentTotals(enrollmentId: number): Promise<void> {
   const [enrollment] = await db.select().from(enrollments).where(eq(enrollments.id, enrollmentId)).limit(1);
@@ -52,6 +55,8 @@ export async function recomputeEnrollmentTotals(enrollmentId: number): Promise<v
       ? enrollment.status
       : paymentDerivedStatus(amountPaid, enrollment.totalFee);
 
+  const droppedBelowAdmission =
+    isAdmitted(enrollment.amountPaid, enrollment.totalFee) && !isAdmitted(amountPaid, enrollment.totalFee);
   const droppedBelowFullyPaid = enrollment.status === "fully_paid" && status !== "fully_paid";
 
   await db
@@ -59,13 +64,16 @@ export async function recomputeEnrollmentTotals(enrollmentId: number): Promise<v
     .set({
       amountPaid,
       status,
-      ...(droppedBelowFullyPaid
+      ...(droppedBelowAdmission
         ? {
             admissionNumber: null,
             admissionLetterSent: false,
             admissionLetterSentAt: null,
             admissionLetterPdfUrl: null,
           }
+        : {}),
+      ...(droppedBelowFullyPaid
+        ? { paymentCompletedEmailSent: false, paymentCompletedEmailSentAt: null }
         : {}),
     })
     .where(eq(enrollments.id, enrollmentId));
@@ -146,15 +154,15 @@ export async function confirmPaymentPaid(params: {
     .where(eq(enrollments.id, enrollment.id))
     .returning();
 
-  // Invoice, registration-confirmation, and admission-letter emails are
-  // intentionally NOT sent from here — send them manually from the admin
-  // panel (Enrollments: Send invoice / Send registration letter / Send
-  // admission letter).
+  // Invoice, registration-confirmation, admission-letter, payment-completed,
+  // and payment-reminder emails are intentionally NOT sent from here — send
+  // them manually from the admin panel's Send/Resend controls.
 
-  if (updatedEnrollment.status === "fully_paid" && !updatedEnrollment.admissionNumber) {
-    // Assigned the moment admission actually happens — independent of
-    // whether/when the letter is sent, since being admitted is the real,
-    // already-irreversible event, not an email about it.
+  if (isAdmitted(amountPaid, enrollment.totalFee) && !updatedEnrollment.admissionNumber) {
+    // Assigned the moment admission actually happens (now: 50% paid, see
+    // lib/admission.ts) — independent of whether/when the letter is sent,
+    // since being admitted is the real, already-irreversible event, not an
+    // email about it.
     try {
       await ensureAdmissionNumber(updatedEnrollment);
     } catch (err) {

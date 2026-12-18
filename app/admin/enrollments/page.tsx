@@ -20,6 +20,9 @@ export default async function AdminEnrollmentsPage() {
     ...enrollment,
     createdAt: enrollment.createdAt.toISOString(),
     admissionLetterSentAt: enrollment.admissionLetterSentAt ? enrollment.admissionLetterSentAt.toISOString() : null,
+    paymentCompletedEmailSentAt: enrollment.paymentCompletedEmailSentAt
+      ? enrollment.paymentCompletedEmailSentAt.toISOString()
+      : null,
     payments: paymentRows
       .filter((p) => p.enrollmentId === enrollment.id)
       .map((p) => ({

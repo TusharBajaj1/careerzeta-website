@@ -15,11 +15,16 @@ export function defaultAdmissionLetterBody(data: {
   candidateName: string;
   programName: string;
   totalFeePaise: number;
+  /** Admission now happens once at least 50% of the fee is paid (lib/admission.ts), not necessarily all of it — the wording branches so a letter never claims a balance was paid in full when it wasn't. */
+  amountPaidPaise: number;
 }): string {
+  const fullyPaid = data.amountPaidPaise >= data.totalFeePaise;
   return [
     `Dear ${data.candidateName},`,
     ``,
-    `We're pleased to confirm your admission to ${data.programName} at ${COMPANY.legalName}. Your fee payment of ${formatPaiseAsInr(data.totalFeePaise)} has been received in full, and your enrollment now stands fully confirmed.`,
+    fullyPaid
+      ? `We're pleased to confirm your admission to ${data.programName} at ${COMPANY.legalName}. Your fee payment of ${formatPaiseAsInr(data.totalFeePaise)} has been received in full, and your enrollment now stands fully confirmed.`
+      : `We're pleased to confirm your admission to ${data.programName} at ${COMPANY.legalName}. We've received ${formatPaiseAsInr(data.amountPaidPaise)} towards your total fee of ${formatPaiseAsInr(data.totalFeePaise)}, and your seat is now confirmed. Please see the fee breakup below for the balance still due.`,
     ``,
     `If you have any questions in the meantime, please write to us at hello@careerzeta.com. We look forward to supporting you through your learning journey and wish you great success.`,
   ].join("\n");

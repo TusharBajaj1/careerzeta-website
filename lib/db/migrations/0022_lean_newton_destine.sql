@@ -1,0 +1,2 @@
+ALTER TABLE "enrollments" ADD COLUMN "payment_completed_email_sent" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "enrollments" ADD COLUMN "payment_completed_email_sent_at" timestamp with time zone;

@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Download } from "lucide-react";
 
+import { isAdmitted } from "@/lib/admission";
 import { GST_RATE_PERCENT } from "@/lib/company";
 import { PROGRAMS } from "@/lib/content";
 import { formatPaiseAsInr } from "@/lib/money";
@@ -34,8 +35,8 @@ export default function RegistrationsClient({ initialRegistrations }: { initialR
 
   const { newOnes, admitted } = useMemo(() => {
     return {
-      newOnes: registrations.filter((r) => r.status === "registration_paid"),
-      admitted: registrations.filter((r) => r.status === "fully_paid"),
+      newOnes: registrations.filter((r) => !isAdmitted(r.amountPaid, r.totalFee)),
+      admitted: registrations.filter((r) => isAdmitted(r.amountPaid, r.totalFee)),
     };
   }, [registrations]);
 
@@ -52,8 +53,8 @@ export default function RegistrationsClient({ initialRegistrations }: { initialR
         </Link>
       </div>
       <p className="mt-2 text-sm opacity-60">
-        Everyone who has ever paid a registration fee — still mid-funnel (New) or since admitted
-        after paying the balance (Admitted).
+        Everyone who has ever paid a registration fee — still mid-funnel (New) or admitted since
+        paying at least 50% of their fee (Admitted).
       </p>
 
       <h2 className="mt-8 text-xs font-bold tracking-wide uppercase opacity-60">New ({newOnes.length})</h2>
@@ -178,7 +179,7 @@ function RegistrationRowItem({ registration }: { registration: RegistrationRow }
           >
             {refreshing ? "Refreshing…" : "Refresh in Drive"}
           </button>
-          {registration.status === "fully_paid" && (
+          {isAdmitted(registration.amountPaid, registration.totalFee) && (
             <Link href="/admin/admissions" className="text-xs font-semibold text-sky-700 hover:underline">
               View in Admissions →
             </Link>

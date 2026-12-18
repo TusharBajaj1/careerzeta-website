@@ -145,6 +145,9 @@ export const enrollments = pgTable("enrollments", {
   admissionLetterSentAt: timestamp("admission_letter_sent_at", { withTimezone: true }),
   /** The exact PDF that was emailed, persisted so a later resend/download returns the same document. */
   admissionLetterPdfUrl: text("admission_letter_pdf_url"),
+  /** Whether the "fee received in full" confirmation has gone out — separate from the admission letter, since admission now happens at 50% paid (lib/admission.ts) while this fires only once the balance actually reaches zero. */
+  paymentCompletedEmailSent: boolean("payment_completed_email_sent").notNull().default(false),
+  paymentCompletedEmailSentAt: timestamp("payment_completed_email_sent_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
