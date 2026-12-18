@@ -2,7 +2,7 @@ import PDFDocument from "pdfkit";
 
 import { COMPANY } from "@/lib/company";
 import { formatPaiseAsInr } from "@/lib/money";
-import { BRAND_COLORS, BRAND_FONTS, drawEyebrow, drawLetterhead, drawTintCard, registerBrandFonts } from "@/lib/pdfBrand";
+import { BRAND_COLORS, BRAND_FONTS, drawEyebrow, drawLetterhead, registerBrandFonts } from "@/lib/pdfBrand";
 
 export type AdmissionLetterData = {
   /** Gapless ADM/000001-style reference — from enrollments.admissionNumber (assigned once, at first actual send) or an "ADM/DRAFT" placeholder for a preview of an enrollment that hasn't been sent one yet. The caller resolves which; this module just renders it. */
@@ -100,16 +100,26 @@ export function generateAdmissionLetterPdf(data: AdmissionLetterData): Promise<B
     doc.font(BRAND_FONTS.body).fontSize(9).fillColor(BRAND_COLORS.muted).text(COMPANY.legalName, CONTENT_LEFT);
     doc.moveDown(1.5);
 
-    // Candidate details — same rounded-card treatment as the batch card,
-    // in the neutral tint so it doesn't compete with it for attention.
+    // Candidate details, with the fee breakup folded into the same card
+    // (rather than a second one) to keep the whole letter on one page —
+    // only shown as separate paid/balance lines when there's still a
+    // balance due, since admission can now happen at 50% paid (see
+    // lib/admission.ts) rather than only once the fee is settled in full.
+    const balanceDue = data.totalFeePaise - data.amountPaidPaise;
     const detailCardTop = doc.y;
     const detailLines = [
       `Name: ${data.candidateName}`,
       `Email: ${data.candidateEmail}`,
       `Phone: ${data.candidatePhone}`,
       `Program: ${data.programName}`,
-      `Total fee: ${formatPaiseAsInr(data.totalFeePaise)}`,
       `Admission ref: ${data.admissionNumber}`,
+      ...(balanceDue > 0
+        ? [
+            `Total fee: ${formatPaiseAsInr(data.totalFeePaise)}`,
+            `Amount paid: ${formatPaiseAsInr(data.amountPaidPaise)}`,
+            `Balance due: ${formatPaiseAsInr(balanceDue)}`,
+          ]
+        : [`Total fee: ${formatPaiseAsInr(data.totalFeePaise)}`]),
     ];
     doc.font(BRAND_FONTS.body).fontSize(9);
     const detailTextWidth = CONTENT_WIDTH - 32;
@@ -127,38 +137,6 @@ export function generateAdmissionLetterPdf(data: AdmissionLetterData): Promise<B
 
     doc.y = detailCardTop + detailCardHeight + 18;
     doc.x = CONTENT_LEFT;
-
-    // Fee breakup — only shown when there's still a balance due, since
-    // admission can now happen at 50% paid (lib/admission.ts) rather than
-    // only once the fee is settled in full. Same tint-card treatment as the
-    // registration letter's own fee summary, so the two documents read
-    // consistently.
-    const balanceDue = data.totalFeePaise - data.amountPaidPaise;
-    if (balanceDue > 0) {
-      const breakupTop = doc.y;
-      const breakupLines = [
-        `Total fee: ${formatPaiseAsInr(data.totalFeePaise)}`,
-        `Amount paid: ${formatPaiseAsInr(data.amountPaidPaise)}`,
-        `Balance due: ${formatPaiseAsInr(balanceDue)}`,
-      ];
-      doc.font(BRAND_FONTS.bodyBold).fontSize(10);
-      const breakupTitleHeight = doc.heightOfString("Fee breakup", { width: detailTextWidth });
-      doc.font(BRAND_FONTS.body).fontSize(10);
-      const breakupBodyHeight = breakupLines.reduce((sum, line) => sum + doc.heightOfString(line, { width: detailTextWidth }), 0);
-      const breakupCardHeight = 16 + breakupTitleHeight + 6 + breakupBodyHeight + 16;
-
-      drawTintCard(doc, CONTENT_LEFT, breakupTop, CONTENT_WIDTH, breakupCardHeight);
-
-      doc.font(BRAND_FONTS.bodyBold).fontSize(10).fillColor(BRAND_COLORS.deepAqua);
-      doc.text("Fee breakup", CONTENT_LEFT + 16, breakupTop + 16, { width: detailTextWidth });
-      doc.font(BRAND_FONTS.body).fontSize(10).fillColor(BRAND_COLORS.charcoal);
-      for (const line of breakupLines) {
-        doc.text(line, CONTENT_LEFT + 16, doc.y + 2, { width: detailTextWidth });
-      }
-
-      doc.y = breakupTop + breakupCardHeight + 18;
-      doc.x = CONTENT_LEFT;
-    }
 
     doc.moveDown(0.3);
     doc
