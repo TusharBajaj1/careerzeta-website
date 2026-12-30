@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 
 import Modal from "@/components/ui/Modal";
 import { INDIAN_STATE_NAMES } from "@/lib/indianStates";
+import { STANDARD_REGISTRATION_FEE_PAISE } from "@/lib/admission";
 import { formatPaiseAsInr } from "@/lib/money";
 
 type EnrollButtonProps = {
@@ -11,8 +12,15 @@ type EnrollButtonProps = {
   programName: string;
   /** Full class override for the trigger button only — replaces the default pill styling entirely instead of merging. The modal itself is unaffected. */
   className?: string;
-  /** Defaults to "Enroll Now". */
+  /** Defaults to "Enroll Now", or "Register for ₹3,000" in register mode. */
   label?: string;
+  /**
+   * "register" skips the Pay Fee / Demo choice and goes straight to the
+   * details form, then offers only the registration fee (₹3,000 unless a
+   * sales exec set a different one for this candidate). Same details,
+   * same enrollment record, program's default total fee.
+   */
+  mode?: "enroll" | "register";
 };
 
 type Quote = {
@@ -35,9 +43,12 @@ function errorMessage(data: ApiError): string {
 
 type Step = "choice" | "payDetails" | "pay" | "demoDetails" | "demoSuccess";
 
-export default function EnrollButton({ programSlug, programName, className, label = "Enroll Now" }: EnrollButtonProps) {
+export default function EnrollButton({ programSlug, programName, className, label, mode = "enroll" }: EnrollButtonProps) {
+  const isRegister = mode === "register";
+  const initialStep: Step = isRegister ? "payDetails" : "choice";
+  const buttonLabel = label ?? (isRegister ? `Register for ${formatPaiseAsInr(STANDARD_REGISTRATION_FEE_PAISE)}` : "Enroll Now");
   const [open, setOpen] = useState(false);
-  const [step, setStep] = useState<Step>("choice");
+  const [step, setStep] = useState<Step>(initialStep);
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -51,7 +62,7 @@ export default function EnrollButton({ programSlug, programName, className, labe
   const [submitting, setSubmitting] = useState(false);
 
   function reset() {
-    setStep("choice");
+    setStep(initialStep);
     setName("");
     setEmail("");
     setPhone("");
@@ -72,7 +83,7 @@ export default function EnrollButton({ programSlug, programName, className, labe
       const res = await fetch("/api/enroll/quote", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ programSlug, name, email, phone, state }),
+        body: JSON.stringify({ programSlug, name, email, phone, state, register: isRegister }),
       });
       const data = await res.json().catch(() => ({}));
 
@@ -82,8 +93,13 @@ export default function EnrollButton({ programSlug, programName, className, labe
         return;
       }
 
+      if (isRegister && data.registrationFeePaise === null) {
+        setError("Something went wrong — please try again, or contact us directly.");
+        setSubmitting(false);
+        return;
+      }
       setQuote(data);
-      setPaymentType("full");
+      setPaymentType(isRegister ? "registration" : "full");
       setStep("pay");
       setSubmitting(false);
     } catch {
@@ -145,7 +161,9 @@ export default function EnrollButton({ programSlug, programName, className, labe
   }
 
   const title =
-    step === "demoSuccess" ? `Request received — ${programName}` : `Enroll — ${programName}`;
+    step === "demoSuccess"
+      ? `Request received — ${programName}`
+      : `${isRegister ? "Register" : "Enroll"} — ${programName}`;
 
   return (
     <>
@@ -157,7 +175,7 @@ export default function EnrollButton({ programSlug, programName, className, labe
           "rounded-full bg-sky-400 px-[30px] py-4 text-base font-bold text-[#111827] transition-transform duration-150 hover:scale-105"
         }
       >
-        {label}
+        {buttonLabel}
       </button>
 
       <Modal
@@ -243,16 +261,18 @@ export default function EnrollButton({ programSlug, programName, className, labe
             {error && <p className="text-sm text-red-600">{error}</p>}
 
             <div className="flex gap-3">
-              <button
-                type="button"
-                onClick={() => {
-                  setError(null);
-                  setStep("choice");
-                }}
-                className="rounded-lg border-2 border-line px-5 py-3.5 text-sm font-bold"
-              >
-                Back
-              </button>
+              {!isRegister && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError(null);
+                    setStep("choice");
+                  }}
+                  className="rounded-lg border-2 border-line px-5 py-3.5 text-sm font-bold"
+                >
+                  Back
+                </button>
+              )}
               <button
                 type="submit"
                 disabled={submitting}
@@ -290,17 +310,19 @@ export default function EnrollButton({ programSlug, programName, className, labe
                 </div>
 
                 <div className="flex flex-col gap-2.5">
-                  <label className="flex cursor-pointer items-center gap-3 rounded-lg border-2 border-line px-4 py-3 text-sm has-[:checked]:border-sky-400">
-                    <input
-                      type="radio"
-                      name="paymentType"
-                      checked={paymentType === "full"}
-                      onChange={() => setPaymentType("full")}
-                    />
-                    <span>
-                      Pay full fee — <strong>{formatPaiseAsInr(q.finalFeePaise)}</strong>
-                    </span>
-                  </label>
+                  {!isRegister && (
+                    <label className="flex cursor-pointer items-center gap-3 rounded-lg border-2 border-line px-4 py-3 text-sm has-[:checked]:border-sky-400">
+                      <input
+                        type="radio"
+                        name="paymentType"
+                        checked={paymentType === "full"}
+                        onChange={() => setPaymentType("full")}
+                      />
+                      <span>
+                        Pay full fee — <strong>{formatPaiseAsInr(q.finalFeePaise)}</strong>
+                      </span>
+                    </label>
+                  )}
                   {q.registrationFeePaise !== null && (
                     <label className="flex cursor-pointer items-center gap-3 rounded-lg border-2 border-line px-4 py-3 text-sm has-[:checked]:border-sky-400">
                       <input
@@ -314,6 +336,12 @@ export default function EnrollButton({ programSlug, programName, className, labe
                         <strong>{formatPaiseAsInr(q.registrationFeePaise)}</strong>
                       </span>
                     </label>
+                  )}
+                  {isRegister && q.registrationFeePaise !== null && (
+                    <p className="text-xs opacity-60">
+                      The remaining {formatPaiseAsInr(Math.max(q.finalFeePaise - q.registrationFeePaise, 0))} is
+                      payable later. Our team will reach out with the next steps.
+                    </p>
                   )}
                 </div>
 

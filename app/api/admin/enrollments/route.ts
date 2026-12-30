@@ -1,3 +1,4 @@
+import { REGISTRATION_MINIMUM_PAISE } from "@/lib/admission";
 import { NextResponse } from "next/server";
 import { asc, desc } from "drizzle-orm";
 
@@ -56,7 +57,7 @@ export async function POST(request: Request) {
     (registrationFeeAmount !== undefined &&
       registrationFeeAmount !== null &&
       (typeof registrationFeeAmount !== "number" ||
-        registrationFeeAmount <= 0 ||
+        registrationFeeAmount < REGISTRATION_MINIMUM_PAISE / 100 ||
         registrationFeeAmount >= totalFee)) ||
     (gstin !== undefined && gstin !== null && gstin !== "" && (typeof gstin !== "string" || !isValidGstin(gstin)))
   ) {

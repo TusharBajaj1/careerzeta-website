@@ -245,12 +245,12 @@ export default function CouponsClient({ initialCoupons }: { initialCoupons: Coup
             htmlFor="coupon-registration-fee"
             className="mb-1.5 block text-xs font-bold text-slate-700"
           >
-            Registration Fee Amount (optional)
+            Registration Fee Amount (optional, min ₹3,000)
           </label>
           <input
             id="coupon-registration-fee"
             type="number"
-            min="1"
+            min="3000"
             placeholder="₹ amount, e.g. 10000"
             value={registrationFeeAmount}
             onChange={(e) => setRegistrationFeeAmount(e.target.value)}

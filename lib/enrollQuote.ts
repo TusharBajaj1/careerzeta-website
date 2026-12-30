@@ -2,6 +2,7 @@ import { and, desc, eq } from "drizzle-orm";
 
 import { db } from "@/lib/db";
 import { enrollments } from "@/lib/db/schema";
+import { REGISTRATION_MINIMUM_PAISE, STANDARD_REGISTRATION_FEE_PAISE } from "@/lib/admission";
 import { validateCoupon } from "@/lib/coupons";
 import { PROGRAMS } from "@/lib/content";
 import { PROGRAM_DETAILS } from "@/lib/programsDetail";
@@ -38,6 +39,11 @@ export type EnrollQuoteError =
  *  - If no enrollment exists yet, one is created right here (not only
  *    once they actually pay), so it shows up in /admin/enrollments
  *    immediately even if they never complete payment.
+ *  - `register: true` comes from the "Register for ₹3,000" button on a
+ *    course page: same lookup/creation as above, but the enrollment is
+ *    guaranteed a registration fee — the standard ₹3,000 unless a sales
+ *    exec already set one for this candidate — with the program's
+ *    default total fee as usual.
  */
 export async function computeEnrollQuote(params: {
   programSlug: string;
@@ -46,8 +52,9 @@ export async function computeEnrollQuote(params: {
   phone: string;
   state: string;
   couponCode?: string | null;
+  register?: boolean;
 }): Promise<EnrollQuote | EnrollQuoteError> {
-  const { programSlug, name, email, phone, state, couponCode } = params;
+  const { programSlug, name, email, phone, state, couponCode, register = false } = params;
 
   const program = PROGRAMS.find((p) => p.slug === programSlug);
   const detail = PROGRAM_DETAILS.find((d) => d.slug === programSlug);
@@ -132,6 +139,16 @@ export async function computeEnrollQuote(params: {
   }
 
   if (existing) {
+    if (
+      register &&
+      (existing.registrationFeeAmount === null || existing.registrationFeeAmount < REGISTRATION_MINIMUM_PAISE)
+    ) {
+      await db
+        .update(enrollments)
+        .set({ registrationFeeAmount: STANDARD_REGISTRATION_FEE_PAISE })
+        .where(eq(enrollments.id, existing.id));
+      existing.registrationFeeAmount = STANDARD_REGISTRATION_FEE_PAISE;
+    }
     return {
       ok: true,
       enrollmentId: existing.id,
@@ -152,6 +169,7 @@ export async function computeEnrollQuote(params: {
       candidateState: state,
       programSlug,
       totalFee: originalFeePaise,
+      registrationFeeAmount: register ? STANDARD_REGISTRATION_FEE_PAISE : null,
       status: "pending",
     })
     .returning();
@@ -163,6 +181,6 @@ export async function computeEnrollQuote(params: {
     originalFeePaise,
     discountPaise: 0,
     finalFeePaise: originalFeePaise,
-    registrationFeePaise: null,
+    registrationFeePaise: created.registrationFeeAmount,
   };
 }

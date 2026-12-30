@@ -12,6 +12,7 @@ const PAYMENT_TYPE_LABEL: Record<string, string> = {
   full: "Full Payment",
   registration: "Registration Fee",
   balance: "Balance Payment",
+  advance: "Advance Payment",
 };
 
 /** A spreadsheet download of every invoice ever issued, GST-broken-down — for handing to accounting/CS at month end. Admin-only, gated by proxy.ts. */

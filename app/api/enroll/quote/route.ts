@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { REGISTRATION_MINIMUM_PAISE } from "@/lib/admission";
 import { computeEnrollQuote } from "@/lib/enrollQuote";
 import { isValidEmail, isValidMobile } from "@/lib/forms";
 import { INDIAN_STATE_NAMES } from "@/lib/indianStates";
@@ -19,7 +20,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "invalid_payload" }, { status: 400 });
   }
 
-  const { programSlug, name, email, phone, state, couponCode } = body;
+  const { programSlug, name, email, phone, state, couponCode, register } = body;
 
   if (
     typeof programSlug !== "string" ||
@@ -35,7 +36,15 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "invalid_payload" }, { status: 400 });
   }
 
-  const quote = await computeEnrollQuote({ programSlug, name, email, phone, state, couponCode });
+  const quote = await computeEnrollQuote({
+    programSlug,
+    name,
+    email,
+    phone,
+    state,
+    couponCode,
+    register: register === true,
+  });
   if (!quote.ok) {
     return NextResponse.json(quote, { status: 400 });
   }
@@ -45,6 +54,10 @@ export async function POST(request: Request) {
     originalFeePaise: quote.originalFeePaise,
     discountPaise: quote.discountPaise,
     finalFeePaise: quote.finalFeePaise,
-    registrationFeePaise: quote.registrationFeePaise,
+    // A registration fee below the ₹3,000 minimum (an older coupon/deal) isn't offered anymore.
+    registrationFeePaise:
+      quote.registrationFeePaise !== null && quote.registrationFeePaise >= REGISTRATION_MINIMUM_PAISE
+        ? quote.registrationFeePaise
+        : null,
   });
 }

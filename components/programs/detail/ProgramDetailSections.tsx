@@ -82,6 +82,12 @@ export function ProgramDetailHero({ p }: { p: ProgramDetailPageData }) {
               label="Reserve my seat"
               className="mt-5 block w-full rounded-full bg-gray-900 py-4 text-center font-bold text-white transition-transform hover:scale-[1.03]"
             />
+            <EnrollButton
+              mode="register"
+              programSlug={p.slug}
+              programName={p.name}
+              className="mt-2.5 block w-full rounded-full bg-sky-400 py-3.5 text-center font-bold text-gray-900 transition-transform hover:scale-[1.03]"
+            />
             <Link
               href="/contact"
               className="mt-2.5 block rounded-full border-2 border-gray-900 py-3 text-center font-bold text-gray-900 hover:bg-gray-900/5"
@@ -254,6 +260,12 @@ export function Curriculum({ p }: { p: ProgramDetailPageData }) {
                 programSlug={p.slug}
                 programName={p.name}
                 className="rounded-full bg-sky-400 px-6 py-3 font-bold text-gray-900 transition-transform hover:scale-105"
+              />
+              <EnrollButton
+                mode="register"
+                programSlug={p.slug}
+                programName={p.name}
+                className="rounded-full bg-gray-900 px-6 py-3 font-bold text-white transition-transform hover:scale-105"
               />
               {p.syllabusUrl && (
                 <BrochureButton
@@ -475,6 +487,12 @@ export function JoinAndCta({ p }: { p: ProgramDetailPageData }) {
               programName={p.name}
               className="block w-full rounded-full bg-sky-400 py-4 text-center font-bold text-gray-900 transition-transform hover:scale-[1.03]"
             />
+            <EnrollButton
+              mode="register"
+              programSlug={p.slug}
+              programName={p.name}
+              className="mt-2.5 block w-full rounded-full bg-white py-3.5 text-center font-bold text-gray-900 transition-transform hover:scale-[1.03]"
+            />
             {p.brochureUrl && (
               <BrochureButton
                 url={p.brochureUrl}
@@ -492,11 +510,17 @@ export function JoinAndCta({ p }: { p: ProgramDetailPageData }) {
 /* 13. Floating CTA pill, fixed bottom centre on every scroll position. */
 export function FloatingEnroll({ p }: { p: ProgramDetailPageData }) {
   return (
-    <div className="fixed bottom-5 left-1/2 z-40 -translate-x-1/2 rounded-full border border-sky-400/60 bg-white/95 p-2 shadow-[0_20px_50px_-10px_rgba(17,24,39,0.45)] backdrop-blur">
+    <div className="fixed bottom-5 left-3 z-40 flex gap-1.5 sm:left-1/2 sm:-translate-x-1/2 sm:gap-2 rounded-full border border-sky-400/60 bg-white/95 p-2 shadow-[0_20px_50px_-10px_rgba(17,24,39,0.45)] backdrop-blur">
       <EnrollButton
         programSlug={p.slug}
         programName={p.name}
-        className="rounded-full bg-sky-400 px-[26px] py-[13px] text-[15px] font-bold whitespace-nowrap text-gray-900 transition-transform hover:scale-105"
+        className="rounded-full bg-sky-400 px-4 py-3 text-sm font-bold whitespace-nowrap sm:px-[22px] sm:py-[13px] sm:text-[15px] text-gray-900 transition-transform hover:scale-105"
+      />
+      <EnrollButton
+        mode="register"
+        programSlug={p.slug}
+        programName={p.name}
+        className="rounded-full bg-gray-900 px-4 py-3 text-sm font-bold whitespace-nowrap sm:px-[22px] sm:py-[13px] sm:text-[15px] text-white transition-transform hover:scale-105"
       />
     </div>
   );

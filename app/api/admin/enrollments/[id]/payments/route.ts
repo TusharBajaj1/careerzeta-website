@@ -14,9 +14,10 @@ import {
 } from "@/lib/easebuzz";
 import { PROGRAMS } from "@/lib/content";
 import { confirmPaymentPaid } from "@/lib/paymentConfirmation";
+import { REGISTRATION_MINIMUM_PAISE } from "@/lib/admission";
 
 const SITE_URL = "https://www.careerzeta.com";
-const PAYMENT_TYPES = new Set(["registration", "balance", "full"]);
+const PAYMENT_TYPES = new Set(["registration", "balance", "full", "advance"]);
 const GATEWAYS = new Set(["razorpay", "easebuzz", "manual"]);
 
 /**
@@ -65,6 +66,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (amountPaise > remaining) {
     return NextResponse.json({ error: "amount_exceeds_balance", remaining }, { status: 400 });
   }
+  // A registration fee has to bring the candidate's running total to at
+  // least ₹3,000 — anything smaller is an advance (still invoiced, but
+  // doesn't register them), so it can't be labelled a registration fee.
+  if (type === "registration" && enrollment.amountPaid + amountPaise < REGISTRATION_MINIMUM_PAISE) {
+    return NextResponse.json({ error: "registration_below_minimum" }, { status: 400 });
+  }
 
   if (gateway !== "manual" && (gateway === "easebuzz" ? !isEasebuzzConfigured() : !getRazorpayClient())) {
     return NextResponse.json({ error: "not_configured" }, { status: 501 });
@@ -74,7 +81,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     .insert(payments)
     .values({
       enrollmentId: enrollment.id,
-      type: type as "registration" | "balance" | "full",
+      type: type as "registration" | "balance" | "full" | "advance",
       amount: amountPaise,
       status: "created",
       gateway,
@@ -91,7 +98,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   }
 
   const programName = PROGRAMS.find((p) => p.slug === enrollment.programSlug)?.name ?? enrollment.programSlug;
-  const description = `${programName} — ${type === "registration" ? "Registration Fee" : type === "balance" ? "Balance Payment" : "Course Fee"} — CareerZeta`;
+  const description = `${programName} — ${type === "registration" ? "Registration Fee" : type === "balance" ? "Balance Payment" : type === "advance" ? "Advance Payment" : "Course Fee"} — CareerZeta`;
 
   if (gateway === "easebuzz") {
     const txnid = generateEasebuzzTxnId(payment.id);

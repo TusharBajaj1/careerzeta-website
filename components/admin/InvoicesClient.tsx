@@ -11,7 +11,7 @@ import { formatPaiseAsInr } from "@/lib/money";
 export type InvoiceRow = {
   id: number;
   enrollmentId: number;
-  type: "full" | "registration" | "balance";
+  type: "full" | "registration" | "balance" | "advance";
   amount: number;
   invoiceNumber: string;
   invoicePdfUrl: string | null;
@@ -31,6 +31,7 @@ const PAYMENT_TYPE_LABEL: Record<InvoiceRow["type"], string> = {
   full: "Full Payment",
   registration: "Registration Fee",
   balance: "Balance Payment",
+  advance: "Advance Payment",
 };
 
 /** Default input value: the last day of the current month, in YYYY-MM-DD. */
