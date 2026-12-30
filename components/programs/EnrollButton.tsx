@@ -4,7 +4,6 @@ import { useState, type FormEvent } from "react";
 
 import Modal from "@/components/ui/Modal";
 import { INDIAN_STATE_NAMES } from "@/lib/indianStates";
-import { STANDARD_REGISTRATION_FEE_PAISE } from "@/lib/admission";
 import { formatPaiseAsInr } from "@/lib/money";
 
 type EnrollButtonProps = {
@@ -12,7 +11,7 @@ type EnrollButtonProps = {
   programName: string;
   /** Full class override for the trigger button only — replaces the default pill styling entirely instead of merging. The modal itself is unaffected. */
   className?: string;
-  /** Defaults to "Enroll Now", or "Register for ₹3,000" in register mode. */
+  /** Defaults to "Enroll Now", or "Register Now" in register mode. The registration fee is shown only after the details step. */
   label?: string;
   /**
    * "register" skips the Pay Fee / Demo choice and goes straight to the
@@ -46,7 +45,7 @@ type Step = "choice" | "payDetails" | "pay" | "demoDetails" | "demoSuccess";
 export default function EnrollButton({ programSlug, programName, className, label, mode = "enroll" }: EnrollButtonProps) {
   const isRegister = mode === "register";
   const initialStep: Step = isRegister ? "payDetails" : "choice";
-  const buttonLabel = label ?? (isRegister ? `Register for ${formatPaiseAsInr(STANDARD_REGISTRATION_FEE_PAISE)}` : "Enroll Now");
+  const buttonLabel = label ?? (isRegister ? "Register Now" : "Enroll Now");
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState<Step>(initialStep);
 
