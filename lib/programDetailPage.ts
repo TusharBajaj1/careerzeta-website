@@ -3,8 +3,8 @@
  * built from the Claude-design handoff (design_handoff_program_detail_v4).
  * Content is the same brochure-sourced material as the earlier landing-page
  * iteration, reshaped into this page's data contract plus a few genuinely
- * new fields the new design needs: `headline`, `ladder` (career ladder) and
- * `toolGroups` (tools grouped by category instead of one flat list).
+ * new fields the new design needs: `headline` and `toolGroups` (tools
+ * grouped by category instead of one flat list).
  *
  * Named distinctly from lib/programsDetail.ts's `ProgramDetail` (used by
  * the combined /programs overview page) to avoid a type-name collision —
@@ -28,14 +28,6 @@ export type ProgramDetailPageData = {
   syllabusUrl: string | null;
   stats: { value: string; label: string }[];
   why: { title: string; text: string }[];
-  /**
-   * Career ladder, lowest to highest — 5 rungs. `years` is the typical
-   * experience to reach that rung; left out where it hasn't been
-   * researched yet, in which case the rung just shows its title. Deliberately
-   * carries no salary — that lives on `roles` instead, so the two sections
-   * don't repeat the same (title, salary) pair back to back.
-   */
-  ladder: { title: string; years?: string }[];
   audience: string[];
   phases: { name: string; modules: string[] }[];
   skills: string[];
@@ -180,13 +172,6 @@ export const PROGRAM_DETAIL_PAGES: ProgramDetailPageData[] = [
         title: "Proof you can show",
         text: "Graduate with real projects and a portfolio an employer can open, not just a certificate.",
       },
-    ],
-    ladder: [
-      { title: "Data Analyst", years: "0–3 yrs" },
-      { title: "Senior Data Analyst", years: "4–7 yrs (typical)" },
-      { title: "Analytics Engineer", years: "5–9 yrs (typical)" },
-      { title: "Analytics Lead", years: "9–13 yrs (typical)" },
-      { title: "Head of Data", years: "13+ yrs (typical)" },
     ],
     audience: [
       "Working professionals moving into a data analyst role",
@@ -442,13 +427,6 @@ export const PROGRAM_DETAIL_PAGES: ProgramDetailPageData[] = [
         text: "Graduate with real projects and a portfolio an employer can open, not just a certificate.",
       },
     ],
-    ladder: [
-      { title: "Business Analyst" },
-      { title: "Senior Business Analyst" },
-      { title: "Analytics Manager" },
-      { title: "Head of Business Intelligence" },
-      { title: "VP of Analytics & Strategy" },
-    ],
     audience: [
       "Working professionals moving into a business analyst role",
       "Excel users ready to step up to SQL, Power BI and Python",
@@ -643,13 +621,6 @@ export const PROGRAM_DETAIL_PAGES: ProgramDetailPageData[] = [
         title: "Proof you can show",
         text: "Graduate with 12 projects and a portfolio an employer can open, not just a certificate.",
       },
-    ],
-    ladder: [
-      { title: "Data Scientist" },
-      { title: "Senior Data Scientist" },
-      { title: "ML Engineer" },
-      { title: "AI Engineer" },
-      { title: "Head of AI" },
     ],
     audience: [
       "Working professionals moving into data science, ML or AI roles",
