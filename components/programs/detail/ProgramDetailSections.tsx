@@ -125,10 +125,10 @@ export function ToolTicker({ groups }: { groups: ProgramDetailPageData["toolGrou
   );
 }
 
-/* 3. Why. sky-100 ground, white and aqua cards (every third card aqua, starting at the third). */
+/* 3. Why. White ground, white and aqua cards (every third card aqua, starting at the third). */
 export function WhySection({ items }: { items: ProgramDetailPageData["why"] }) {
   return (
-    <section id="why" className="scroll-mt-24 bg-sky-100">
+    <section id="why" className="scroll-mt-24 bg-white">
       <div className={`${wrap} py-[104px]`}>
         <h2 className="font-display text-[clamp(32px,4.2vw,60px)] leading-[1.05] font-semibold tracking-[-0.03em] text-pretty">
           Why this program
@@ -162,9 +162,8 @@ export function WhySection({ items }: { items: ProgramDetailPageData["why"] }) {
 }
 
 /**
- * 4. Career progression. Equal-height cards, same structure as the Roles
- * section below it (index, title, a body line, then salary as a bold
- * colored anchor at the bottom) — not the rising-bar/circle-and-line
+ * 4. Career progression. Equal-height cards (index, title, experience, then
+ * salary as a bold colored anchor at the bottom) — not the rising-bar/circle-and-line
  * layouts tried earlier, which either overflowed on mobile once salary
  * was added or looked cramped carrying three lines of text per stage.
  * `theme` is alternated per program purely for visual variety, since all
@@ -228,7 +227,7 @@ export function CareerPaths({ items }: { items?: ProgramDetailPageData["careerPa
   const [i, setI] = useState(0);
   if (!items?.length) return null;
   return (
-    <section className="bg-sky-100">
+    <section className="border-b-2 border-slate-200 bg-white">
       <div className={`${wrap} py-[104px]`}>
         <div className={eyebrow}>Industries</div>
         <h2 className={h2}>Career paths by industry</h2>
@@ -298,17 +297,17 @@ export function AudienceSection({ items }: { items: string[] }) {
   );
 }
 
-/* 5a. What you'll walk away with. White ground, two-column checklist. */
+/* 5a. What you'll walk away with. sky-100 ground, two-column checklist. */
 export function Outcomes({ items }: { items?: string[] }) {
   if (!items?.length) return null;
   return (
-    <section className="bg-white">
+    <section className="bg-sky-100">
       <div className={`${wrap} py-[104px]`}>
         <div className={eyebrow}>Outcomes</div>
         <h2 className={`${h2} mb-11 max-w-[20ch]`}>What you&apos;ll walk away with</h2>
         <ul className="grid gap-x-10 gap-y-0 md:grid-cols-2">
           {items.map((o) => (
-            <li key={o} className="flex items-start gap-4 border-t-2 border-slate-200 py-5 text-[17px] leading-[1.45] font-medium">
+            <li key={o} className="flex items-start gap-4 border-t-2 border-slate-300 py-5 text-[17px] leading-[1.45] font-medium">
               <span aria-hidden className="mt-0.5 flex h-7 w-7 flex-none items-center justify-center rounded-full bg-sky-400 text-sm font-bold">
                 ✓
               </span>
@@ -525,28 +524,6 @@ export function CaseStudies({ items }: { items: ProgramDetailPageData["caseStudi
           <div className="font-display text-[clamp(28px,3.4vw,46px)] leading-[1.1] font-semibold tracking-[-0.03em]">{c.title}</div>
           <p className="text-[19px] leading-[1.6] text-slate-800">{c.text}</p>
         </div>
-      </div>
-    </section>
-  );
-}
-
-/* 10a. Roles this prepares you for. Charcoal ground, aqua accents. */
-export function Roles({ items }: { items?: ProgramDetailPageData["roles"] }) {
-  if (!items?.length) return null;
-  return (
-    <section className="bg-gray-900 text-white">
-      <div className={`${wrap} py-[104px]`}>
-        <div className="text-[13px] font-bold tracking-[0.06em] text-sky-400 uppercase">Roles</div>
-        <h2 className={`${h2} mb-11 max-w-[20ch]`}>Roles this program prepares you for</h2>
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {items.map((r) => (
-            <li key={r.title} className="flex flex-col gap-3 rounded-[24px] border border-white/15 bg-white/5 p-7">
-              <span className="font-display text-[22px] leading-tight font-semibold">{r.title}</span>
-              <p className="leading-[1.55] text-white/80">{r.text}</p>
-              {r.salary && <span className="mt-auto pt-2 font-bold text-sky-400">{r.salary}</span>}
-            </li>
-          ))}
-        </ul>
       </div>
     </section>
   );

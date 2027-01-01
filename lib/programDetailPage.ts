@@ -35,9 +35,7 @@ export type ProgramDetailPageData = {
    * approved salary-ladder research (sourced from AmbitionBox/PayScale/
    * Glassdoor; level 1 and 1b from that research are merged into one
    * stage here). `years`/`salary` are left out where a stage hasn't been
-   * researched yet, in which case it just shows its title. This is the one
-   * place salary appears — `roles` deliberately carries none, so the two
-   * sections never repeat the same (title, salary) pair.
+   * researched yet, in which case it just shows its title.
    */
   progression: { title: string; years?: string; salary?: string }[];
   /** Card theme for the progression section — alternated per program for visual variety, since all three sit in the same spot in the page template. */
@@ -54,8 +52,6 @@ export type ProgramDetailPageData = {
   steps: { title: string; text: string }[];
   /** "What you'll walk away with" — concrete outcomes. Optional: the section is skipped when absent. */
   outcomes?: string[];
-  /** Roles this program prepares you for. `salary` is left out until a sourced range is confirmed. */
-  roles?: { title: string; text: string; salary?: string }[];
   /** Quick facts for the closing price panel ("This program includes"). */
   includes?: string[];
   /** Program-specific FAQ. Only facts confirmed for this program or sitewide (policy pages, content.ts). */
@@ -141,7 +137,7 @@ function joinSteps(programName: string): { title: string; text: string }[] {
   ];
 }
 
-/** Job names approved by Tushar: analyst at entry, manager at mid, Head/VP at senior level. */
+/* Career paths: analyst or specialist at entry, manager at mid, Head/VP at senior level. */
 const DATA_ANALYTICS_CAREER_PATHS: CareerPath[] = [
   {
     industry: "Banking",
@@ -195,6 +191,120 @@ const DATA_ANALYTICS_CAREER_PATHS: CareerPath[] = [
       { work: "Analysis", roles: ["Data Analyst", "Analytics Manager", "Head of Analytics"] },
       { work: "Forecasting", roles: ["Forecasting Analyst", "Planning Manager", "Head of Planning"] },
       { work: "Decision-making", roles: ["Business Analyst", "Strategy Manager", "Head of Strategy"] },
+    ],
+  },
+];
+
+const BUSINESS_ANALYTICS_CAREER_PATHS: CareerPath[] = [
+  {
+    industry: "Banking",
+    tracks: [
+      { work: "Reporting", roles: ["MIS Analyst", "MIS Manager", "Head of MIS"] },
+      { work: "Analysis", roles: ["Data Analyst", "Analytics Manager", "Head of Analytics"] },
+      { work: "Forecasting", roles: ["Risk Analyst", "Risk Analytics Manager", "Head of Risk Analytics"] },
+      { work: "Decision-making", roles: ["Business Analyst", "Product Manager", "Head of Product"] },
+    ],
+  },
+  {
+    industry: "Marketing",
+    tracks: [
+      { work: "Reporting", roles: ["MIS Analyst", "MIS Manager", "Head of MIS"] },
+      { work: "Analysis", roles: ["Marketing Analyst", "Analytics Manager", "Head of Analytics"] },
+      { work: "Forecasting", roles: ["Marketing Mix Analyst", "Marketing Manager", "Head of Marketing Analytics"] },
+      { work: "Decision-making", roles: ["Business Analyst", "Growth Manager", "VP / Head of Growth"] },
+    ],
+  },
+  {
+    industry: "Sales",
+    tracks: [
+      { work: "Reporting", roles: ["MIS Analyst", "MIS Manager", "Head of MIS"] },
+      { work: "Analysis", roles: ["Sales Analyst", "Sales Operations Manager", "Head of Sales Operations"] },
+      { work: "Forecasting", roles: ["Sales Planning Analyst", "Sales Planning Manager", "Head of Sales Planning"] },
+      { work: "Decision-making", roles: ["Business Analyst", "Sales Manager", "VP / Head of Sales"] },
+    ],
+  },
+  {
+    industry: "Healthcare",
+    tracks: [
+      { work: "Reporting", roles: ["MIS Analyst", "MIS Manager", "Head of MIS"] },
+      { work: "Analysis", roles: ["Healthcare Data Analyst", "Analytics Manager", "Head of Analytics"] },
+      { work: "Forecasting", roles: ["Forecasting Analyst", "Planning Manager", "Head of Planning"] },
+      { work: "Decision-making", roles: ["Business Analyst", "Product Manager", "VP / Head of Product"] },
+    ],
+  },
+  {
+    industry: "E-commerce",
+    tracks: [
+      { work: "Reporting", roles: ["MIS Analyst", "MIS Manager", "Head of MIS"] },
+      { work: "Analysis", roles: ["Data Analyst", "Analytics Manager", "Head of Analytics"] },
+      { work: "Forecasting", roles: ["Demand Planning Analyst", "Demand Planning Manager", "Head of Demand Planning"] },
+      { work: "Decision-making", roles: ["Business Analyst", "Product Manager", "VP / Head of Product"] },
+    ],
+  },
+  {
+    industry: "Pharma",
+    tracks: [
+      { work: "Reporting", roles: ["MIS Analyst", "MIS Manager", "Head of MIS"] },
+      { work: "Analysis", roles: ["Data Analyst", "Analytics Manager", "Head of Analytics"] },
+      { work: "Forecasting", roles: ["Forecasting Analyst", "Planning Manager", "Head of Planning"] },
+      { work: "Decision-making", roles: ["Business Analyst", "Strategy Manager", "Head of Strategy"] },
+    ],
+  },
+];
+
+const DATA_SCIENCE_CAREER_PATHS: CareerPath[] = [
+  {
+    industry: "Banking",
+    tracks: [
+      { work: "Analysis", roles: ["Data Analyst", "Analytics Manager", "Head of Analytics"] },
+      { work: "Data science", roles: ["Data Scientist", "Data Science Manager", "Head of Data Science"] },
+      { work: "Machine learning", roles: ["Machine Learning Engineer", "Machine Learning Manager", "Head of AI"] },
+      { work: "Risk", roles: ["Risk Analyst", "Risk Analytics Manager", "Head of Risk Analytics"] },
+    ],
+  },
+  {
+    industry: "Healthcare",
+    tracks: [
+      { work: "Analysis", roles: ["Data Analyst", "Analytics Manager", "Head of Analytics"] },
+      { work: "Data science", roles: ["Data Scientist", "Data Science Manager", "Head of Data Science"] },
+      { work: "Machine learning", roles: ["Machine Learning Engineer", "Machine Learning Manager", "Head of AI"] },
+      { work: "Forecasting", roles: ["Forecasting Analyst", "Planning Manager", "Head of Planning"] },
+    ],
+  },
+  {
+    industry: "E-commerce",
+    tracks: [
+      { work: "Analysis", roles: ["Data Analyst", "Analytics Manager", "Head of Analytics"] },
+      { work: "Data science", roles: ["Data Scientist", "Data Science Manager", "Head of Data Science"] },
+      { work: "Machine learning", roles: ["Machine Learning Engineer", "Machine Learning Manager", "Head of AI"] },
+      { work: "Forecasting", roles: ["Demand Planning Analyst", "Demand Planning Manager", "Head of Demand Planning"] },
+    ],
+  },
+  {
+    industry: "Telecom",
+    tracks: [
+      { work: "Analysis", roles: ["Data Analyst", "Analytics Manager", "Head of Analytics"] },
+      { work: "Data science", roles: ["Data Scientist", "Data Science Manager", "Head of Data Science"] },
+      { work: "Machine learning", roles: ["Machine Learning Engineer", "Machine Learning Manager", "Head of AI"] },
+      { work: "Customer retention", roles: ["Churn Analyst", "Customer Retention Manager", "Head of Customer Retention"] },
+    ],
+  },
+  {
+    industry: "Manufacturing",
+    tracks: [
+      { work: "Analysis", roles: ["Data Analyst", "Analytics Manager", "Head of Analytics"] },
+      { work: "Data science", roles: ["Data Scientist", "Data Science Manager", "Head of Data Science"] },
+      { work: "Machine learning", roles: ["Machine Learning Engineer", "Machine Learning Manager", "Head of AI"] },
+      { work: "Operations", roles: ["Operations Analyst", "Operations Manager", "Head of Operations"] },
+    ],
+  },
+  {
+    industry: "Insurance",
+    tracks: [
+      { work: "Analysis", roles: ["Data Analyst", "Analytics Manager", "Head of Analytics"] },
+      { work: "Data science", roles: ["Data Scientist", "Data Science Manager", "Head of Data Science"] },
+      { work: "Machine learning", roles: ["Machine Learning Engineer", "Machine Learning Manager", "Head of AI"] },
+      { work: "Risk", roles: ["Risk Analyst", "Risk Manager", "Head of Risk"] },
     ],
   },
 ];
@@ -420,24 +530,6 @@ export const PROGRAM_DETAIL_PAGES: ProgramDetailPageData[] = [
       "Build AI agents that take over the repetitive parts of your analysis",
       "A portfolio of 10+ projects and a capstone you can walk an interviewer through",
     ],
-    roles: [
-      {
-        title: "Data Analyst",
-        text: "Turn business data into answers with SQL, Python and dashboards. The most common first role after this program.",
-      },
-      {
-        title: "Business Intelligence Analyst",
-        text: "Own the dashboards and KPIs leadership relies on, in Power BI or Tableau.",
-      },
-      {
-        title: "Reporting / MIS Analyst",
-        text: "Move from manual Excel reports to automated, reliable reporting pipelines.",
-      },
-      {
-        title: "Analytics Engineer",
-        text: "Build the pipelines and warehouse models analysts depend on. A natural next step with experience.",
-      },
-    ],
     includes: [
       "6 months of live, mentor-led classes",
       "26 modules across 9 phases",
@@ -513,24 +605,7 @@ export const PROGRAM_DETAIL_PAGES: ProgramDetailPageData[] = [
       { title: "Head of Business Analytics", years: "12+ yrs (typical)", salary: "₹35–60 LPA" },
     ],
     progressionTheme: "light",
-    roles: [
-      {
-        title: "Business Analyst",
-        text: "Translate business problems into data questions, using SQL, Excel and Power BI. The most common first role after this program.",
-      },
-      {
-        title: "Business Intelligence Analyst",
-        text: "Own the dashboards and KPIs leadership relies on, in Power BI or Tableau.",
-      },
-      {
-        title: "Reporting / MIS Analyst",
-        text: "Move from manual Excel reports to automated, reliable reporting pipelines.",
-      },
-      {
-        title: "Analytics Manager",
-        text: "Lead a team of analysts and shape how the business makes data-driven decisions. A natural next step with experience.",
-      },
-    ],
+    careerPaths: BUSINESS_ANALYTICS_CAREER_PATHS,
     audience: [
       "Working professionals moving into a business analyst role",
       "Excel users ready to step up to SQL, Power BI and Python",
@@ -734,24 +809,7 @@ export const PROGRAM_DETAIL_PAGES: ProgramDetailPageData[] = [
       { title: "Head of Data Science", years: "12+ yrs (typical)", salary: "₹50–80 LPA" },
     ],
     progressionTheme: "dark",
-    roles: [
-      {
-        title: "Data Scientist",
-        text: "Use Python, statistics and machine learning to turn data into predictions and decisions. The most common first role after this program.",
-      },
-      {
-        title: "Data Analyst",
-        text: "Turn data into insight with SQL, Python and dashboards — the analytical foundation every data scientist builds on.",
-      },
-      {
-        title: "Business Intelligence Analyst",
-        text: "Own the dashboards and KPIs leadership relies on, in Power BI or Tableau.",
-      },
-      {
-        title: "ML Engineer",
-        text: "Build and deploy the machine learning models and AI agents products run on. A natural next step with experience.",
-      },
-    ],
+    careerPaths: DATA_SCIENCE_CAREER_PATHS,
     audience: [
       "Working professionals moving into data science, ML or AI roles",
       "Data and business analysts ready to step up to machine learning",

@@ -16,7 +16,6 @@ import {
   ProgramFaq,
   ProgramDetailHero,
   Projects,
-  Roles,
   SkillsAndTools,
   ToolTicker,
   WhySection,
@@ -77,17 +76,16 @@ export default async function ProgramDetailPage({ params }: { params: Promise<{ 
 
       <ProgramDetailHero p={page} />
       <ToolTicker groups={page.toolGroups} />
-      <WhySection items={page.why} />
-      <Outcomes items={page.outcomes} />
       <AudienceSection items={page.audience} />
+      <WhySection items={page.why} />
+      <CareerProgression stages={page.progression} theme={page.progressionTheme} />
+      <CareerPaths items={page.careerPaths} />
+      <Outcomes items={page.outcomes} />
       <Curriculum p={page} />
       <SkillsAndTools p={page} />
       <Projects items={page.projects} />
       <Capstone items={page.capstone} />
       <CaseStudies items={page.caseStudies} />
-      <CareerProgression stages={page.progression} theme={page.progressionTheme} />
-      <CareerPaths items={page.careerPaths} />
-      <Roles items={page.roles} />
       <CareerServices items={page.career} />
       <ProgramFaq items={page.faqs} />
       <JoinAndCta p={page} />
