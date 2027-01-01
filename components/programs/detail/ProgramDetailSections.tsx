@@ -159,7 +159,7 @@ export function WhySection({ items }: { items: ProgramDetailPageData["why"] }) {
 
 /* 4. Career ladder: rising bars. Fill sequence slate-200, sky-100, sky-400, sky-700, gray-900. */
 const LADDER_BG = ["bg-slate-200", "bg-sky-100", "bg-sky-400", "bg-sky-700 text-white", "bg-gray-900 text-white"];
-export function CareerLadder({ rungs }: { rungs: string[] }) {
+export function CareerLadder({ rungs }: { rungs: ProgramDetailPageData["ladder"] }) {
   return (
     <section className="bg-white">
       <div className={`${wrap} overflow-hidden pt-[104px]`}>
@@ -172,12 +172,15 @@ export function CareerLadder({ rungs }: { rungs: string[] }) {
           <ol className="grid snap-x snap-mandatory grid-cols-[repeat(5,minmax(130px,1fr))] items-end gap-3 overflow-x-auto scroll-px-6 pb-1 lg:grid-cols-[repeat(5,minmax(150px,1fr))] lg:snap-none lg:overflow-visible">
             {rungs.map((r, i) => (
               <li
-                key={r}
+                key={r.title}
                 style={{ height: 150 + i * 56 }}
                 className={`flex snap-start flex-col justify-between rounded-t-[20px] p-5 ${LADDER_BG[i] ?? LADDER_BG[4]}`}
               >
                 <span className="font-display text-sm font-semibold">{pad(i)}</span>
-                <span className="font-display text-xl leading-[1.15] font-semibold">{r}</span>
+                <div>
+                  <span className="font-display text-xl leading-[1.15] font-semibold">{r.title}</span>
+                  {r.years && <div className="mt-1.5 text-xs font-semibold opacity-75">{r.years}</div>}
+                </div>
               </li>
             ))}
           </ol>

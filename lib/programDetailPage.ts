@@ -28,8 +28,14 @@ export type ProgramDetailPageData = {
   syllabusUrl: string | null;
   stats: { value: string; label: string }[];
   why: { title: string; text: string }[];
-  /** Career ladder, lowest to highest — 5 rungs. */
-  ladder: string[];
+  /**
+   * Career ladder, lowest to highest — 5 rungs. `years` is the typical
+   * experience to reach that rung; left out where it hasn't been
+   * researched yet, in which case the rung just shows its title. Deliberately
+   * carries no salary — that lives on `roles` instead, so the two sections
+   * don't repeat the same (title, salary) pair back to back.
+   */
+  ladder: { title: string; years?: string }[];
   audience: string[];
   phases: { name: string; modules: string[] }[];
   skills: string[];
@@ -175,7 +181,13 @@ export const PROGRAM_DETAIL_PAGES: ProgramDetailPageData[] = [
         text: "Graduate with real projects and a portfolio an employer can open, not just a certificate.",
       },
     ],
-    ladder: ["Data Analyst", "Senior Data Analyst", "Analytics Engineer", "Analytics Lead", "Head of Data"],
+    ladder: [
+      { title: "Data Analyst", years: "0–3 yrs" },
+      { title: "Senior Data Analyst", years: "4–7 yrs (typical)" },
+      { title: "Analytics Engineer", years: "5–9 yrs (typical)" },
+      { title: "Analytics Lead", years: "9–13 yrs (typical)" },
+      { title: "Head of Data", years: "13+ yrs (typical)" },
+    ],
     audience: [
       "Working professionals moving into a data analyst role",
       "Excel-heavy analysts ready to step up to SQL, Python and BI",
@@ -345,18 +357,22 @@ export const PROGRAM_DETAIL_PAGES: ProgramDetailPageData[] = [
       {
         title: "Data Analyst",
         text: "Turn business data into answers with SQL, Python and dashboards. The most common first role after this program.",
+        salary: "₹5–8 LPA to start",
       },
       {
         title: "Business Intelligence Analyst",
         text: "Own the dashboards and KPIs leadership relies on, in Power BI or Tableau.",
+        salary: "₹5–8 LPA to start",
       },
       {
         title: "Reporting / MIS Analyst",
         text: "Move from manual Excel reports to automated, reliable reporting pipelines.",
+        salary: "₹5–8 LPA to start",
       },
       {
         title: "Analytics Engineer",
         text: "Build the pipelines and warehouse models analysts depend on. A natural next step with experience.",
+        salary: "₹18–30 LPA with experience",
       },
     ],
     includes: [
@@ -427,11 +443,11 @@ export const PROGRAM_DETAIL_PAGES: ProgramDetailPageData[] = [
       },
     ],
     ladder: [
-      "Business Analyst",
-      "Senior Business Analyst",
-      "Analytics Manager",
-      "Head of Business Intelligence",
-      "VP of Analytics & Strategy",
+      { title: "Business Analyst" },
+      { title: "Senior Business Analyst" },
+      { title: "Analytics Manager" },
+      { title: "Head of Business Intelligence" },
+      { title: "VP of Analytics & Strategy" },
     ],
     audience: [
       "Working professionals moving into a business analyst role",
@@ -628,7 +644,13 @@ export const PROGRAM_DETAIL_PAGES: ProgramDetailPageData[] = [
         text: "Graduate with 12 projects and a portfolio an employer can open, not just a certificate.",
       },
     ],
-    ladder: ["Data Scientist", "Senior Data Scientist", "ML Engineer", "AI Engineer", "Head of AI"],
+    ladder: [
+      { title: "Data Scientist" },
+      { title: "Senior Data Scientist" },
+      { title: "ML Engineer" },
+      { title: "AI Engineer" },
+      { title: "Head of AI" },
+    ],
     audience: [
       "Working professionals moving into data science, ML or AI roles",
       "Data and business analysts ready to step up to machine learning",
