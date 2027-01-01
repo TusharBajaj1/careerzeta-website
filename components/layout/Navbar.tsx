@@ -4,10 +4,18 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Menu, X } from "lucide-react";
+import { ChevronDown, Menu, X } from "lucide-react";
 
 import ScrollProgress from "@/components/ui/ScrollProgress";
+import { PROGRAMS } from "@/lib/content";
 import { isEdmingleConfigured } from "@/lib/edmingle";
+import { PROGRAM_DETAIL_PAGES } from "@/lib/programDetailPage";
+
+/** Programs dropdown: a program's own page where one exists, otherwise its section on /programs. */
+const programLinks = PROGRAMS.map((p) => ({
+  label: p.name,
+  href: PROGRAM_DETAIL_PAGES.some((d) => d.slug === p.slug) ? `/programs/${p.slug}` : `/programs#${p.slug}`,
+}));
 
 const links = [
   { label: "Home", href: "/" },
@@ -111,7 +119,40 @@ export default function Navbar() {
           </Link>
 
           <div className="ml-auto hidden items-center gap-6 md:flex">
-            {links.map((link) => (
+            {links.map((link) =>
+              link.href === "/programs" ? (
+                <div key={link.href} className="group relative shrink-0">
+                  <Link
+                    href={link.href}
+                    className={`flex items-center gap-1 text-[15px] font-semibold whitespace-nowrap transition ${
+                      isHeroOverlay ? "text-white hover:text-sky-300" : "hover:text-sky-700"
+                    }`}
+                  >
+                    {link.label}
+                    <ChevronDown className="h-4 w-4 transition-transform group-focus-within:rotate-180 group-hover:rotate-180" />
+                  </Link>
+                  {/* pt-3 bridges the gap so the menu doesn't close while the pointer moves down to it. */}
+                  <div className="invisible absolute top-full left-1/2 z-50 -translate-x-1/2 pt-3 opacity-0 transition group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
+                    <div className="w-72 rounded-xl border-2 border-line bg-white p-2 text-slate-900 shadow-[0_16px_40px_rgba(17,24,39,0.14)]">
+                      {programLinks.map((p) => (
+                        <Link
+                          key={p.href}
+                          href={p.href}
+                          className="block rounded-lg px-3 py-2.5 text-[15px] font-semibold transition hover:bg-sky-50 hover:text-sky-700"
+                        >
+                          {p.label}
+                        </Link>
+                      ))}
+                      <Link
+                        href="/programs"
+                        className="mt-1 block rounded-lg border-t border-line px-3 pt-3 pb-2 text-sm font-bold text-sky-700 hover:underline"
+                      >
+                        View all programs →
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+              ) : (
               <Link
                 key={link.href}
                 href={link.href}
@@ -132,7 +173,8 @@ export default function Navbar() {
                   />
                 )}
               </Link>
-            ))}
+              ),
+            )}
 
             {isEdmingleConfigured() && (
               <>
@@ -211,7 +253,25 @@ export default function Navbar() {
                     <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-sky-400" />
                   )}
                 </Link>
-              ))}
+              )).flatMap((el, i) =>
+                links[i].href === "/programs"
+                  ? [
+                      el,
+                      <div key="program-links" className="mb-1 ml-3 flex flex-col border-l-2 border-line pl-3">
+                        {programLinks.map((p) => (
+                          <Link
+                            key={p.href}
+                            href={p.href}
+                            onClick={() => setOpen(false)}
+                            className="rounded-lg px-2 py-2 text-sm font-medium opacity-80 transition hover:bg-white"
+                          >
+                            {p.label}
+                          </Link>
+                        ))}
+                      </div>,
+                    ]
+                  : [el],
+              )}
 
               {isEdmingleConfigured() && (
                 <>

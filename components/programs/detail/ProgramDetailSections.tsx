@@ -7,6 +7,7 @@ import { useState } from "react";
 import BrochureButton from "@/components/programs/BrochureButton";
 import EnrollButton from "@/components/programs/EnrollButton";
 import Reveal from "@/components/ui/Reveal";
+import { CONTACT } from "@/lib/content";
 import type { ProgramDetailPageData, ProjectLevel } from "@/lib/programDetailPage";
 
 /* Tokens: charcoal gray-900 #111827, aqua sky-400 #38bdf8, deep aqua sky-700 #0369a1, tints sky-100 #e0f2fe and slate-200 #e2e8f0.
@@ -207,6 +208,29 @@ export function AudienceSection({ items }: { items: string[] }) {
                 ✓
               </span>
               <span className="text-[17px] leading-[1.35] font-bold">{a}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+/* 5a. What you'll walk away with. White ground, two-column checklist. */
+export function Outcomes({ items }: { items?: string[] }) {
+  if (!items?.length) return null;
+  return (
+    <section className="bg-white">
+      <div className={`${wrap} py-[104px]`}>
+        <div className={eyebrow}>Outcomes</div>
+        <h2 className={`${h2} mb-11 max-w-[20ch]`}>What you&apos;ll walk away with</h2>
+        <ul className="grid gap-x-10 gap-y-0 md:grid-cols-2">
+          {items.map((o) => (
+            <li key={o} className="flex items-start gap-4 border-t-2 border-slate-200 py-5 text-[17px] leading-[1.45] font-medium">
+              <span aria-hidden className="mt-0.5 flex h-7 w-7 flex-none items-center justify-center rounded-full bg-sky-400 text-sm font-bold">
+                ✓
+              </span>
+              {o}
             </li>
           ))}
         </ul>
@@ -424,6 +448,28 @@ export function CaseStudies({ items }: { items: ProgramDetailPageData["caseStudi
   );
 }
 
+/* 10a. Roles this prepares you for. Charcoal ground, aqua accents. */
+export function Roles({ items }: { items?: ProgramDetailPageData["roles"] }) {
+  if (!items?.length) return null;
+  return (
+    <section className="bg-gray-900 text-white">
+      <div className={`${wrap} py-[104px]`}>
+        <div className="text-[13px] font-bold tracking-[0.06em] text-sky-400 uppercase">Roles</div>
+        <h2 className={`${h2} mb-11 max-w-[20ch]`}>Roles this program prepares you for</h2>
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {items.map((r) => (
+            <li key={r.title} className="flex flex-col gap-3 rounded-[24px] border border-white/15 bg-white/5 p-7">
+              <span className="font-display text-[22px] leading-tight font-semibold">{r.title}</span>
+              <p className="leading-[1.55] text-white/80">{r.text}</p>
+              {r.salary && <span className="mt-auto pt-2 font-bold text-sky-400">{r.salary}</span>}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
 /* 11. Career services */
 export function CareerServices({ items }: { items: string[] }) {
   return (
@@ -439,6 +485,44 @@ export function CareerServices({ items }: { items: string[] }) {
             </li>
           ))}
         </ul>
+      </div>
+    </section>
+  );
+}
+
+/* 11a. Program FAQ — accordion, same interaction as the home page FAQ. */
+export function ProgramFaq({ items }: { items?: ProgramDetailPageData["faqs"] }) {
+  const [open, setOpen] = useState<number | null>(0);
+  if (!items?.length) return null;
+  return (
+    <section id="faq" className="scroll-mt-24 bg-white">
+      <div className="mx-auto max-w-[960px] px-6 py-[104px] md:px-10">
+        <div className={eyebrow}>Questions</div>
+        <h2 className={`${h2} mb-10`}>Frequently asked</h2>
+        <div className="border-t-2 border-slate-200">
+          {items.map((f, i) => {
+            const isOpen = open === i;
+            return (
+              <div key={f.q} className="border-b-2 border-slate-200">
+                <button
+                  type="button"
+                  onClick={() => setOpen(isOpen ? null : i)}
+                  aria-expanded={isOpen}
+                  className="flex w-full cursor-pointer items-center justify-between gap-4 py-6 text-left"
+                >
+                  <span className="font-display text-lg font-semibold">{f.q}</span>
+                  <span
+                    aria-hidden
+                    className={`inline-block text-[22px] font-bold text-sky-700 transition-transform duration-300 ${isOpen ? "rotate-45" : ""}`}
+                  >
+                    +
+                  </span>
+                </button>
+                {isOpen && <p className="max-w-[70ch] pb-6 leading-relaxed text-slate-800">{f.a}</p>}
+              </div>
+            );
+          })}
+        </div>
       </div>
     </section>
   );
@@ -482,6 +566,16 @@ export function JoinAndCta({ p }: { p: ProgramDetailPageData }) {
           <div className="rounded-[28px] bg-gray-900 p-[30px] text-white">
             <div className="text-xs font-bold tracking-[0.06em] text-sky-400 uppercase">Program fee · incl. taxes</div>
             <div className="font-display mt-1 mb-5 text-[44px] font-semibold tracking-[-0.03em]">{p.fee}</div>
+            {p.includes?.length ? (
+              <ul className="mb-6 grid gap-2 text-[15px] text-white/85">
+                {p.includes.map((t) => (
+                  <li key={t} className="flex gap-2.5">
+                    <span aria-hidden className="font-bold text-sky-400">✓</span>
+                    {t}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
             <EnrollButton
               programSlug={p.slug}
               programName={p.name}
@@ -500,6 +594,28 @@ export function JoinAndCta({ p }: { p: ProgramDetailPageData }) {
                 className="mt-2.5 block w-full rounded-full border-2 border-white/60 py-3 text-center font-bold text-white transition-transform hover:bg-white/10"
               />
             )}
+            <p className="mt-4 text-center text-xs text-white/60">
+              Pay in full and get a 15-day trial.{" "}
+              <Link href="/refund-and-cancellation-policy" className="underline underline-offset-2">
+                Refund policy
+              </Link>
+            </p>
+          </div>
+        </div>
+        <div className="mt-6 flex flex-col items-start justify-between gap-5 rounded-[28px] border-2 border-gray-900 p-8 md:flex-row md:items-center md:p-10">
+          <div>
+            <div className="font-display text-[26px] leading-tight font-semibold">Still deciding?</div>
+            <p className="mt-1.5 text-slate-800">
+              Talk to our admissions team about your background, the batch schedule and whether this program fits.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <Link href="/contact" className="rounded-full bg-gray-900 px-7 py-3.5 font-bold text-white transition-transform hover:scale-105">
+              Book a free counselling call
+            </Link>
+            <a href={CONTACT.whatsapp} target="_blank" rel="noreferrer" className={btnGhost}>
+              WhatsApp us
+            </a>
           </div>
         </div>
       </div>

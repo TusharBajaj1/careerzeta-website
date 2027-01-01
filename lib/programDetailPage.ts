@@ -39,7 +39,49 @@ export type ProgramDetailPageData = {
   caseStudies: { industry: string; title: string; text: string }[];
   career: string[];
   steps: { title: string; text: string }[];
+  /** "What you'll walk away with" — concrete outcomes. Optional: the section is skipped when absent. */
+  outcomes?: string[];
+  /** Roles this program prepares you for. `salary` is left out until a sourced range is confirmed. */
+  roles?: { title: string; text: string; salary?: string }[];
+  /** Quick facts for the closing price panel ("This program includes"). */
+  includes?: string[];
+  /** Program-specific FAQ. Only facts confirmed for this program or sitewide (policy pages, content.ts). */
+  faqs?: { q: string; a: string }[];
 };
+
+/**
+ * FAQ answers that are identical across programs — payment options and
+ * refunds come straight from the refund policy page; class format and
+ * certificate from the sitewide FAQ in lib/content.ts.
+ */
+function sharedFaqs(fee: string): { q: string; a: string }[] {
+  return [
+    {
+      q: "How are classes run?",
+      a: "In live batches. You join a cohort by start date and attend real-time sessions taught by mentors who work in the field, so you can ask questions while a concept is being taught. Between sessions, mentors review your project work.",
+    },
+    {
+      q: "How can I pay?",
+      a: `Pay the full fee of ${fee} (inclusive of all taxes) upfront, or register with a ₹3,000 registration fee to hold your seat and pay the balance later.`,
+    },
+    {
+      q: "Can I get a refund?",
+      a: "The registration fee is non-refundable. If you cancel before your program starts, we refund everything you paid beyond it. If you pay the full fee upfront, you also get a 15-day trial from your start date, with a refund of everything beyond the registration fee if you cancel within it. See our Refund and Cancellation Policy for details.",
+    },
+    {
+      q: "Do I get a certificate?",
+      a: "Yes. Every completed CareerZeta program is certified.",
+    },
+    {
+      q: "Is there placement support?",
+      a: "Yes. You get a dedicated career coach, resume and LinkedIn reviews, mock interviews with industry mentors and access to our hiring partner network, and support continues after you graduate.",
+    },
+    {
+      q: "When does the next batch start?",
+      a: "New batches start through the year. Talk to our admissions team for the next start date and seat availability.",
+    },
+  ];
+}
 
 /** Shared "AI & Data Tools" set, grouped by category — identical across all 3 brochures. Image generators (Midjourney, DALL·E, Runway) are out of scope for these programs and excluded. */
 export const TOOL_GROUPS: { name: string; tools: string[] }[] = [
@@ -288,6 +330,55 @@ export const PROGRAM_DETAIL_PAGES: ProgramDetailPageData[] = [
     ],
     career: careerServices("Data Analytics & Agentic AI"),
     steps: joinSteps("Data Analytics & Agentic AI"),
+    outcomes: [
+      "Write SQL that answers real business questions, from subqueries to optimised queries on large databases",
+      "Automate reporting work in Excel with Power Query instead of rebuilding it by hand",
+      "Clean and explore messy data in Python with pandas, NumPy, Matplotlib and Seaborn",
+      "Back your conclusions with statistics, hypothesis tests and A/B testing",
+      "Build Power BI and Tableau dashboards that management actually uses",
+      "Design an ETL pipeline and a star-schema warehouse, and connect BI on top",
+      "Forecast sales and demand with time series methods",
+      "Build AI agents that take over the repetitive parts of your analysis",
+      "A portfolio of 10+ projects and a capstone you can walk an interviewer through",
+    ],
+    roles: [
+      {
+        title: "Data Analyst",
+        text: "Turn business data into answers with SQL, Python and dashboards. The most common first role after this program.",
+      },
+      {
+        title: "Business Intelligence Analyst",
+        text: "Own the dashboards and KPIs leadership relies on, in Power BI or Tableau.",
+      },
+      {
+        title: "Reporting / MIS Analyst",
+        text: "Move from manual Excel reports to automated, reliable reporting pipelines.",
+      },
+      {
+        title: "Analytics Engineer",
+        text: "Build the pipelines and warehouse models analysts depend on. A natural next step with experience.",
+      },
+    ],
+    includes: [
+      "6 months of live, mentor-led classes",
+      "26 modules across 9 phases",
+      "10+ hands-on projects and a capstone",
+      "6 industry case studies",
+      "5-week Agentic AI immersion",
+      "Certificate on completion",
+      "Career coaching and mock interviews",
+    ],
+    faqs: [
+      {
+        q: "Do I need coding or analytics experience?",
+        a: "No. This is a beginner program and no prior analytics experience is required. You start with data foundations, Excel and SQL before moving on to Python, statistics and BI.",
+      },
+      {
+        q: "How long is the program and what does it cover?",
+        a: "6 months: 26 modules across 9 phases, from Excel and SQL through Python, statistics, Power BI and Tableau, data engineering and applied analytics, ending with a 5-week Agentic AI immersion and a capstone.",
+      },
+      ...sharedFaqs("₹1,05,000"),
+    ],
   },
   {
     slug: "business-analytics",
