@@ -221,6 +221,58 @@ export function CareerProgression({
   );
 }
 
+const CAREER_LEVELS = ["Entry level", "Mid level", "Senior level"];
+
+/* 4b. Career paths by industry: one tab per industry, entry to senior for each type of work. */
+export function CareerPaths({ items }: { items?: ProgramDetailPageData["careerPaths"] }) {
+  const [i, setI] = useState(0);
+  if (!items?.length) return null;
+  return (
+    <section className="bg-sky-100">
+      <div className={`${wrap} py-[104px]`}>
+        <div className={eyebrow}>Industries</div>
+        <h2 className={h2}>Career paths by industry</h2>
+        <p className="mt-3.5 text-lg text-slate-800">Choose an industry to see how roles progress from entry to senior level.</p>
+        <div role="tablist" className="mt-7 mb-9 flex flex-wrap gap-2">
+          {items.map((x, k) => (
+            <button
+              key={x.industry}
+              role="tab"
+              aria-selected={i === k}
+              onClick={() => setI(k)}
+              className={`rounded-full border-2 border-sky-400 px-5 py-2.5 font-bold text-gray-900 ${i === k ? "bg-sky-400" : "bg-white"}`}
+            >
+              {x.industry}
+            </button>
+          ))}
+        </div>
+        <div role="tabpanel" className="grid gap-4">
+          {items[i].tracks.map((t) => (
+            <div key={t.work} className="rounded-3xl border-2 border-gray-900 bg-white p-6 lg:grid lg:grid-cols-[1fr_3fr] lg:items-center lg:gap-6">
+              <h3 className="font-display text-xl font-semibold">{t.work}</h3>
+              <ol className="mt-4 flex flex-col gap-2 lg:mt-0 lg:flex-row lg:items-stretch">
+                {t.roles.map((role, k) => (
+                  <li key={CAREER_LEVELS[k]} className="flex flex-1 flex-col gap-2 lg:flex-row lg:items-center">
+                    <div className={`flex-1 self-stretch rounded-2xl px-4 py-3 ${k === 2 ? "bg-sky-400" : "bg-sky-100"}`}>
+                      <div className="text-xs font-bold tracking-[0.06em] text-slate-700 uppercase">{CAREER_LEVELS[k]}</div>
+                      <div className="font-bold">{role}</div>
+                    </div>
+                    {k < 2 && (
+                      <span aria-hidden className="self-center text-xl font-bold text-sky-700 max-lg:rotate-90">
+                        →
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 /* 5. Who it's for */
 export function AudienceSection({ items }: { items: string[] }) {
   return (

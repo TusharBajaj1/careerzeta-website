@@ -13,6 +13,8 @@
 
 export type ProjectLevel = "Beginner" | "Intermediate" | "Advanced";
 
+export type CareerPath = { industry: string; tracks: { work: string; roles: [entry: string, mid: string, senior: string] }[] };
+
 export type ProgramDetailPageData = {
   slug: string;
   name: string;
@@ -40,6 +42,7 @@ export type ProgramDetailPageData = {
   progression: { title: string; years?: string; salary?: string }[];
   /** Card theme for the progression section — alternated per program for visual variety, since all three sit in the same spot in the page template. */
   progressionTheme: "dark" | "light";
+  careerPaths?: CareerPath[];
   audience: string[];
   phases: { name: string; modules: string[] }[];
   skills: string[];
@@ -138,6 +141,64 @@ function joinSteps(programName: string): { title: string; text: string }[] {
   ];
 }
 
+/** Job names approved by Tushar: analyst at entry, manager at mid, Head/VP at senior level. */
+const DATA_ANALYTICS_CAREER_PATHS: CareerPath[] = [
+  {
+    industry: "Banking",
+    tracks: [
+      { work: "Reporting", roles: ["MIS Analyst", "MIS Manager", "Head of MIS"] },
+      { work: "Analysis", roles: ["Data Analyst", "Analytics Manager", "Head of Analytics"] },
+      { work: "Forecasting", roles: ["Risk Analyst", "Risk Analytics Manager", "Head of Risk Analytics"] },
+      { work: "Decision-making", roles: ["Business Analyst", "Product Manager", "Head of Product"] },
+    ],
+  },
+  {
+    industry: "Marketing",
+    tracks: [
+      { work: "Reporting", roles: ["MIS Analyst", "MIS Manager", "Head of MIS"] },
+      { work: "Analysis", roles: ["Marketing Analyst", "Analytics Manager", "Head of Analytics"] },
+      { work: "Forecasting", roles: ["Marketing Mix Analyst", "Marketing Manager", "Head of Marketing Analytics"] },
+      { work: "Decision-making", roles: ["Business Analyst", "Growth Manager", "VP / Head of Growth"] },
+    ],
+  },
+  {
+    industry: "Telecom",
+    tracks: [
+      { work: "Reporting", roles: ["MIS Analyst", "MIS Manager", "Head of MIS"] },
+      { work: "Analysis", roles: ["Data Analyst", "Analytics Manager", "Head of Analytics"] },
+      { work: "Forecasting", roles: ["Churn Analyst", "Customer Retention Manager", "Head of Customer Retention"] },
+      { work: "Decision-making", roles: ["Business Analyst", "Product Manager", "Head of Product"] },
+    ],
+  },
+  {
+    industry: "Healthcare",
+    tracks: [
+      { work: "Reporting", roles: ["MIS Analyst", "MIS Manager", "Head of MIS"] },
+      { work: "Analysis", roles: ["Healthcare Data Analyst", "Analytics Manager", "Head of Analytics"] },
+      { work: "Forecasting", roles: ["Forecasting Analyst", "Planning Manager", "Head of Planning"] },
+      { work: "Decision-making", roles: ["Business Analyst", "Product Manager", "VP / Head of Product"] },
+    ],
+  },
+  {
+    industry: "E-commerce",
+    tracks: [
+      { work: "Reporting", roles: ["MIS Analyst", "MIS Manager", "Head of MIS"] },
+      { work: "Analysis", roles: ["Data Analyst", "Analytics Manager", "Head of Analytics"] },
+      { work: "Forecasting", roles: ["Demand Planning Analyst", "Demand Planning Manager", "Head of Demand Planning"] },
+      { work: "Decision-making", roles: ["Business Analyst", "Product Manager", "VP / Head of Product"] },
+    ],
+  },
+  {
+    industry: "Pharma",
+    tracks: [
+      { work: "Reporting", roles: ["MIS Analyst", "MIS Manager", "Head of MIS"] },
+      { work: "Analysis", roles: ["Data Analyst", "Analytics Manager", "Head of Analytics"] },
+      { work: "Forecasting", roles: ["Forecasting Analyst", "Planning Manager", "Head of Planning"] },
+      { work: "Decision-making", roles: ["Business Analyst", "Strategy Manager", "Head of Strategy"] },
+    ],
+  },
+];
+
 export const PROGRAM_DETAIL_PAGES: ProgramDetailPageData[] = [
   {
     slug: "data-analytics",
@@ -193,6 +254,7 @@ export const PROGRAM_DETAIL_PAGES: ProgramDetailPageData[] = [
       { title: "Head of Analytics / Data", years: "12+ yrs (typical)", salary: "₹50–80 LPA" },
     ],
     progressionTheme: "dark",
+    careerPaths: DATA_ANALYTICS_CAREER_PATHS,
     audience: [
       "Working professionals moving into a data analyst role",
       "Excel-heavy analysts ready to step up to SQL, Python and BI",
