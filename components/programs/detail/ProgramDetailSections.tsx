@@ -158,61 +158,60 @@ export function WhySection({ items }: { items: ProgramDetailPageData["why"] }) {
 }
 
 /**
- * 4. Career progression. Horizontal step flow at lg+ (same connected-circle
- * language as "How to join" further down this page), vertical timeline
- * below lg. These are genuinely different layouts, not the same items
- * reflowed, so both are rendered and toggled via Tailwind breakpoints
- * rather than sharing one DOM shape — avoids the old design's bug where a
- * fixed-height bar silently overflowed on narrow screens.
+ * 4. Career progression. Equal-height cards, same structure as the Roles
+ * section below it (index, title, a body line, then salary as a bold
+ * colored anchor at the bottom) — not the rising-bar/circle-and-line
+ * layouts tried earlier, which either overflowed on mobile once salary
+ * was added or looked cramped carrying three lines of text per stage.
+ * `theme` is alternated per program purely for visual variety, since all
+ * three sit in the same spot in the page template.
  */
-export function CareerProgression({ stages }: { stages: ProgramDetailPageData["progression"] }) {
+export function CareerProgression({
+  stages,
+  theme,
+}: {
+  stages: ProgramDetailPageData["progression"];
+  theme: "dark" | "light";
+}) {
+  const dark = theme === "dark";
   return (
-    <section className="bg-white">
+    <section className={dark ? "bg-gray-900 text-white" : "bg-sky-100"}>
       <div className={`${wrap} py-[104px]`}>
-        <div className={eyebrow}>Career growth</div>
-        <h2 className={`${h2} mb-14 max-w-[20ch]`}>Where the skills take you</h2>
-
-        <ol className="hidden lg:grid lg:grid-cols-5 lg:gap-6">
+        <div className={dark ? "text-[13px] font-bold tracking-[0.06em] text-sky-400 uppercase" : eyebrow}>
+          Career growth
+        </div>
+        <h2 className={`${h2} mb-11 max-w-[20ch]`}>Where the skills take you</h2>
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           {stages.map((s, i) => (
-            <li key={s.title}>
-              <div className="mb-[18px] flex items-center">
-                <span
-                  className={`flex h-[46px] w-[46px] flex-none items-center justify-center rounded-full border-2 border-sky-400 font-bold ${i === 0 ? "bg-sky-400" : "bg-white"}`}
-                >
-                  {pad(i)}
-                </span>
-                {i < stages.length - 1 && <span aria-hidden className="h-[3px] flex-1 rounded bg-sky-400" />}
-              </div>
-              <div className="font-display text-lg leading-[1.25] font-semibold">{s.title}</div>
-              {(s.years || s.salary) && (
-                <p className="mt-1.5 text-[13px] leading-[1.5] text-slate-700">
-                  {[s.years, s.salary].filter(Boolean).join(" · ")}
-                </p>
-              )}
-            </li>
-          ))}
-        </ol>
-
-        <ol className="lg:hidden">
-          {stages.map((s, i) => (
-            <li key={s.title} className="relative flex gap-6 pb-10 last:pb-0">
-              {i < stages.length - 1 && (
-                <span aria-hidden className="absolute top-[46px] left-[22px] h-[calc(100%-22px)] w-[2px] bg-sky-400/60" />
-              )}
-              <span
-                className={`relative flex h-[46px] w-[46px] flex-none items-center justify-center rounded-full border-2 border-sky-400 font-bold ${i === 0 ? "bg-sky-400" : "bg-white"}`}
-              >
+            <li
+              key={s.title}
+              className={
+                dark
+                  ? "flex flex-col gap-3 rounded-[24px] border border-white/15 bg-white/5 p-7"
+                  : "flex flex-col gap-3 rounded-3xl border-2 border-gray-900 bg-white p-[26px]"
+              }
+            >
+              <span className={`font-display text-sm font-semibold ${dark ? "text-white/50" : "opacity-50"}`}>
                 {pad(i)}
               </span>
-              <div className="pt-1.5">
-                <div className="font-display text-xl leading-[1.2] font-semibold">{s.title}</div>
-                {(s.years || s.salary) && (
-                  <p className="mt-1 text-[15px] text-slate-700">{[s.years, s.salary].filter(Boolean).join(" · ")}</p>
-                )}
-              </div>
+              <span className={`font-display leading-tight font-semibold ${dark ? "text-[20px]" : "text-lg"}`}>
+                {s.title}
+              </span>
+              {s.years && <p className={dark ? "leading-[1.5] text-white/70" : "text-sm text-slate-700"}>{s.years}</p>}
+              {s.salary && (
+                <span
+                  className={
+                    dark
+                      ? "mt-auto pt-2 font-bold text-sky-400"
+                      : "mt-auto pt-1 font-display text-xl font-semibold text-sky-700"
+                  }
+                >
+                  {s.salary}
+                </span>
+              )}
             </li>
           ))}
-        </ol>
+        </ul>
       </div>
     </section>
   );

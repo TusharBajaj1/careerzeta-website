@@ -38,6 +38,8 @@ export type ProgramDetailPageData = {
    * sections never repeat the same (title, salary) pair.
    */
   progression: { title: string; years?: string; salary?: string }[];
+  /** Card theme for the progression section — alternated per program for visual variety, since all three sit in the same spot in the page template. */
+  progressionTheme: "dark" | "light";
   audience: string[];
   phases: { name: string; modules: string[] }[];
   skills: string[];
@@ -190,6 +192,7 @@ export const PROGRAM_DETAIL_PAGES: ProgramDetailPageData[] = [
       { title: "Analytics Manager", years: "8–12 yrs (typical)", salary: "₹20–30 LPA" },
       { title: "Head of Analytics / Data", years: "12+ yrs (typical)", salary: "₹50–80 LPA" },
     ],
+    progressionTheme: "dark",
     audience: [
       "Working professionals moving into a data analyst role",
       "Excel-heavy analysts ready to step up to SQL, Python and BI",
@@ -447,6 +450,7 @@ export const PROGRAM_DETAIL_PAGES: ProgramDetailPageData[] = [
       { title: "Business Analytics Manager", years: "8–12 yrs (typical)", salary: "₹18–30 LPA" },
       { title: "Head of Business Analytics", years: "12+ yrs (typical)", salary: "₹35–60 LPA" },
     ],
+    progressionTheme: "light",
     roles: [
       {
         title: "Business Analyst",
@@ -667,6 +671,7 @@ export const PROGRAM_DETAIL_PAGES: ProgramDetailPageData[] = [
       { title: "Data Science Manager", years: "8–12 yrs (typical)", salary: "₹25–40 LPA" },
       { title: "Head of Data Science", years: "12+ yrs (typical)", salary: "₹50–80 LPA" },
     ],
+    progressionTheme: "dark",
     roles: [
       {
         title: "Data Scientist",

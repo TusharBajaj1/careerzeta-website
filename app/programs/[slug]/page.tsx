@@ -84,7 +84,7 @@ export default async function ProgramDetailPage({ params }: { params: Promise<{ 
       <Projects items={page.projects} />
       <Capstone items={page.capstone} />
       <CaseStudies items={page.caseStudies} />
-      <CareerProgression stages={page.progression} />
+      <CareerProgression stages={page.progression} theme={page.progressionTheme} />
       <Roles items={page.roles} />
       <CareerServices items={page.career} />
       <ProgramFaq items={page.faqs} />
