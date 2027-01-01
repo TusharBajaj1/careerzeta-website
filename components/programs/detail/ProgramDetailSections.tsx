@@ -157,7 +157,62 @@ export function WhySection({ items }: { items: ProgramDetailPageData["why"] }) {
   );
 }
 
-/* 4. Who it's for */
+/**
+ * 4. Career progression. Horizontal step flow at lg+ (same connected-circle
+ * language as "How to join" further down this page), vertical timeline
+ * below lg. These are genuinely different layouts, not the same items
+ * reflowed, so both are rendered and toggled via Tailwind breakpoints
+ * rather than sharing one DOM shape — avoids the old design's bug where a
+ * fixed-height bar silently overflowed on narrow screens.
+ */
+export function CareerProgression({ stages }: { stages: ProgramDetailPageData["progression"] }) {
+  return (
+    <section className="bg-white">
+      <div className={`${wrap} py-[104px]`}>
+        <div className={eyebrow}>Career growth</div>
+        <h2 className={`${h2} mb-14 max-w-[20ch]`}>Where the skills take you</h2>
+
+        <ol className="hidden lg:grid lg:grid-cols-5 lg:gap-6">
+          {stages.map((s, i) => (
+            <li key={s.title}>
+              <div className="mb-[18px] flex items-center">
+                <span
+                  className={`flex h-[46px] w-[46px] flex-none items-center justify-center rounded-full border-2 border-sky-400 font-bold ${i === 0 ? "bg-sky-400" : "bg-white"}`}
+                >
+                  {pad(i)}
+                </span>
+                {i < stages.length - 1 && <span aria-hidden className="h-[3px] flex-1 rounded bg-sky-400" />}
+              </div>
+              <div className="font-display text-xl leading-[1.3] font-semibold">{s.title}</div>
+              {s.years && <p className="mt-1 text-[15px] leading-[1.55] text-slate-700">{s.years}</p>}
+            </li>
+          ))}
+        </ol>
+
+        <ol className="lg:hidden">
+          {stages.map((s, i) => (
+            <li key={s.title} className="relative flex gap-6 pb-10 last:pb-0">
+              {i < stages.length - 1 && (
+                <span aria-hidden className="absolute top-[46px] left-[22px] h-[calc(100%-22px)] w-[2px] bg-sky-400/60" />
+              )}
+              <span
+                className={`relative flex h-[46px] w-[46px] flex-none items-center justify-center rounded-full border-2 border-sky-400 font-bold ${i === 0 ? "bg-sky-400" : "bg-white"}`}
+              >
+                {pad(i)}
+              </span>
+              <div className="pt-1.5">
+                <div className="font-display text-xl leading-[1.2] font-semibold">{s.title}</div>
+                {s.years && <p className="mt-1 text-[15px] text-slate-700">{s.years}</p>}
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
+}
+
+/* 5. Who it's for */
 export function AudienceSection({ items }: { items: string[] }) {
   return (
     <section className="bg-sky-100">

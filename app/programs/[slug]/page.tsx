@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import Footer from "@/components/layout/Footer";
 import {
   AudienceSection,
+  CareerProgression,
   CareerServices,
   CaseStudies,
   Capstone,
@@ -83,6 +84,7 @@ export default async function ProgramDetailPage({ params }: { params: Promise<{ 
       <Projects items={page.projects} />
       <Capstone items={page.capstone} />
       <CaseStudies items={page.caseStudies} />
+      <CareerProgression stages={page.progression} />
       <Roles items={page.roles} />
       <CareerServices items={page.career} />
       <ProgramFaq items={page.faqs} />

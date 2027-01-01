@@ -28,6 +28,14 @@ export type ProgramDetailPageData = {
   syllabusUrl: string | null;
   stats: { value: string; label: string }[];
   why: { title: string; text: string }[];
+  /**
+   * Career progression, lowest to highest — 5 stages. `years` is the
+   * typical experience to reach that stage; left out where it hasn't been
+   * researched yet, in which case the stage just shows its title.
+   * Deliberately carries no salary — that lives on `roles` instead, so the
+   * two sections don't repeat the same (title, salary) pair back to back.
+   */
+  progression: { title: string; years?: string }[];
   audience: string[];
   phases: { name: string; modules: string[] }[];
   skills: string[];
@@ -172,6 +180,13 @@ export const PROGRAM_DETAIL_PAGES: ProgramDetailPageData[] = [
         title: "Proof you can show",
         text: "Graduate with real projects and a portfolio an employer can open, not just a certificate.",
       },
+    ],
+    progression: [
+      { title: "Data Analyst", years: "0–3 yrs" },
+      { title: "Senior Data Analyst", years: "4–7 yrs (typical)" },
+      { title: "Analytics Engineer", years: "5–9 yrs (typical)" },
+      { title: "Analytics Lead", years: "9–13 yrs (typical)" },
+      { title: "Head of Data", years: "13+ yrs (typical)" },
     ],
     audience: [
       "Working professionals moving into a data analyst role",
@@ -427,6 +442,13 @@ export const PROGRAM_DETAIL_PAGES: ProgramDetailPageData[] = [
         text: "Graduate with real projects and a portfolio an employer can open, not just a certificate.",
       },
     ],
+    progression: [
+      { title: "Business Analyst" },
+      { title: "Senior Business Analyst" },
+      { title: "Analytics Manager" },
+      { title: "Head of Business Intelligence" },
+      { title: "VP of Analytics & Strategy" },
+    ],
     audience: [
       "Working professionals moving into a business analyst role",
       "Excel users ready to step up to SQL, Power BI and Python",
@@ -621,6 +643,13 @@ export const PROGRAM_DETAIL_PAGES: ProgramDetailPageData[] = [
         title: "Proof you can show",
         text: "Graduate with 12 projects and a portfolio an employer can open, not just a certificate.",
       },
+    ],
+    progression: [
+      { title: "Data Scientist" },
+      { title: "Senior Data Scientist" },
+      { title: "ML Engineer" },
+      { title: "AI Engineer" },
+      { title: "Head of AI" },
     ],
     audience: [
       "Working professionals moving into data science, ML or AI roles",
