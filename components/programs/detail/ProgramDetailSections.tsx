@@ -183,8 +183,12 @@ export function CareerProgression({ stages }: { stages: ProgramDetailPageData["p
                 </span>
                 {i < stages.length - 1 && <span aria-hidden className="h-[3px] flex-1 rounded bg-sky-400" />}
               </div>
-              <div className="font-display text-xl leading-[1.3] font-semibold">{s.title}</div>
-              {s.years && <p className="mt-1 text-[15px] leading-[1.55] text-slate-700">{s.years}</p>}
+              <div className="font-display text-lg leading-[1.25] font-semibold">{s.title}</div>
+              {(s.years || s.salary) && (
+                <p className="mt-1.5 text-[13px] leading-[1.5] text-slate-700">
+                  {[s.years, s.salary].filter(Boolean).join(" · ")}
+                </p>
+              )}
             </li>
           ))}
         </ol>
@@ -202,7 +206,9 @@ export function CareerProgression({ stages }: { stages: ProgramDetailPageData["p
               </span>
               <div className="pt-1.5">
                 <div className="font-display text-xl leading-[1.2] font-semibold">{s.title}</div>
-                {s.years && <p className="mt-1 text-[15px] text-slate-700">{s.years}</p>}
+                {(s.years || s.salary) && (
+                  <p className="mt-1 text-[15px] text-slate-700">{[s.years, s.salary].filter(Boolean).join(" · ")}</p>
+                )}
               </div>
             </li>
           ))}

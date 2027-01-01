@@ -29,13 +29,15 @@ export type ProgramDetailPageData = {
   stats: { value: string; label: string }[];
   why: { title: string; text: string }[];
   /**
-   * Career progression, lowest to highest — 5 stages. `years` is the
-   * typical experience to reach that stage; left out where it hasn't been
-   * researched yet, in which case the stage just shows its title.
-   * Deliberately carries no salary — that lives on `roles` instead, so the
-   * two sections don't repeat the same (title, salary) pair back to back.
+   * Career progression, lowest to highest — 5 stages, exactly matching the
+   * approved salary-ladder research (sourced from AmbitionBox/PayScale/
+   * Glassdoor; level 1 and 1b from that research are merged into one
+   * stage here). `years`/`salary` are left out where a stage hasn't been
+   * researched yet, in which case it just shows its title. This is the one
+   * place salary appears — `roles` deliberately carries none, so the two
+   * sections never repeat the same (title, salary) pair.
    */
-  progression: { title: string; years?: string }[];
+  progression: { title: string; years?: string; salary?: string }[];
   audience: string[];
   phases: { name: string; modules: string[] }[];
   skills: string[];
@@ -182,11 +184,11 @@ export const PROGRAM_DETAIL_PAGES: ProgramDetailPageData[] = [
       },
     ],
     progression: [
-      { title: "Data Analyst", years: "0–3 yrs" },
-      { title: "Senior Data Analyst", years: "4–7 yrs (typical)" },
-      { title: "Analytics Engineer", years: "5–9 yrs (typical)" },
-      { title: "Analytics Lead", years: "9–13 yrs (typical)" },
-      { title: "Head of Data", years: "13+ yrs (typical)" },
+      { title: "Data Analyst / BI / MIS Analyst", years: "0–6 yrs", salary: "₹5–10 LPA" },
+      { title: "Senior Data Analyst", years: "4–7 yrs (typical)", salary: "₹10–20 LPA" },
+      { title: "Analytics Engineer / Lead Analyst", years: "5–8 yrs (typical)", salary: "₹18–30 LPA" },
+      { title: "Analytics Manager", years: "8–12 yrs (typical)", salary: "₹20–30 LPA" },
+      { title: "Head of Analytics / Data", years: "12+ yrs (typical)", salary: "₹50–80 LPA" },
     ],
     audience: [
       "Working professionals moving into a data analyst role",
@@ -357,22 +359,18 @@ export const PROGRAM_DETAIL_PAGES: ProgramDetailPageData[] = [
       {
         title: "Data Analyst",
         text: "Turn business data into answers with SQL, Python and dashboards. The most common first role after this program.",
-        salary: "₹5–8 LPA to start",
       },
       {
         title: "Business Intelligence Analyst",
         text: "Own the dashboards and KPIs leadership relies on, in Power BI or Tableau.",
-        salary: "₹5–8 LPA to start",
       },
       {
         title: "Reporting / MIS Analyst",
         text: "Move from manual Excel reports to automated, reliable reporting pipelines.",
-        salary: "₹5–8 LPA to start",
       },
       {
         title: "Analytics Engineer",
         text: "Build the pipelines and warehouse models analysts depend on. A natural next step with experience.",
-        salary: "₹18–30 LPA with experience",
       },
     ],
     includes: [
@@ -443,32 +441,28 @@ export const PROGRAM_DETAIL_PAGES: ProgramDetailPageData[] = [
       },
     ],
     progression: [
-      { title: "Business Analyst" },
-      { title: "Senior Business Analyst" },
-      { title: "Analytics Manager" },
-      { title: "Head of Business Intelligence" },
-      { title: "VP of Analytics & Strategy" },
+      { title: "Business Analyst", years: "0–6 yrs", salary: "₹5–13 LPA" },
+      { title: "Senior Business Analyst", years: "4–7 yrs (typical)", salary: "₹12–20 LPA" },
+      { title: "Lead Business Analyst", years: "5–8 yrs (typical)", salary: "₹18–30 LPA" },
+      { title: "Business Analytics Manager", years: "8–12 yrs (typical)", salary: "₹18–30 LPA" },
+      { title: "Head of Business Analytics", years: "12+ yrs (typical)", salary: "₹35–60 LPA" },
     ],
     roles: [
       {
         title: "Business Analyst",
         text: "Translate business problems into data questions, using SQL, Excel and Power BI. The most common first role after this program.",
-        salary: "₹5–9 LPA to start",
       },
       {
         title: "Business Intelligence Analyst",
         text: "Own the dashboards and KPIs leadership relies on, in Power BI or Tableau.",
-        salary: "₹5–9 LPA to start",
       },
       {
         title: "Reporting / MIS Analyst",
         text: "Move from manual Excel reports to automated, reliable reporting pipelines.",
-        salary: "₹5–9 LPA to start",
       },
       {
         title: "Analytics Manager",
         text: "Lead a team of analysts and shape how the business makes data-driven decisions. A natural next step with experience.",
-        salary: "₹18–30 LPA with experience",
       },
     ],
     audience: [
@@ -667,32 +661,28 @@ export const PROGRAM_DETAIL_PAGES: ProgramDetailPageData[] = [
       },
     ],
     progression: [
-      { title: "Data Scientist" },
-      { title: "Senior Data Scientist" },
-      { title: "ML Engineer" },
-      { title: "AI Engineer" },
-      { title: "Head of AI" },
+      { title: "Data Scientist", years: "0–6 yrs", salary: "₹11–17 LPA" },
+      { title: "Senior Data Scientist", years: "4–7 yrs (typical)", salary: "₹20–32 LPA" },
+      { title: "Lead Data Scientist / ML Engineer", years: "5–8 yrs (typical)", salary: "₹28–45 LPA" },
+      { title: "Data Science Manager", years: "8–12 yrs (typical)", salary: "₹25–40 LPA" },
+      { title: "Head of Data Science", years: "12+ yrs (typical)", salary: "₹50–80 LPA" },
     ],
     roles: [
       {
         title: "Data Scientist",
         text: "Use Python, statistics and machine learning to turn data into predictions and decisions. The most common first role after this program.",
-        salary: "₹11–13 LPA to start",
       },
       {
         title: "Data Analyst",
         text: "Turn data into insight with SQL, Python and dashboards — the analytical foundation every data scientist builds on.",
-        salary: "₹11–13 LPA to start",
       },
       {
         title: "Business Intelligence Analyst",
         text: "Own the dashboards and KPIs leadership relies on, in Power BI or Tableau.",
-        salary: "₹11–13 LPA to start",
       },
       {
         title: "ML Engineer",
         text: "Build and deploy the machine learning models and AI agents products run on. A natural next step with experience.",
-        salary: "₹28–45 LPA with experience",
       },
     ],
     audience: [
