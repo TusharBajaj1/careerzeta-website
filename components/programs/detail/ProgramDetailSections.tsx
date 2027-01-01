@@ -278,7 +278,7 @@ export function Curriculum({ p }: { p: ProgramDetailPageData }) {
     <section id="curriculum" className="scroll-mt-24 bg-white">
       <div className={`${wrap} py-[104px]`}>
         <div className={eyebrow}>Curriculum</div>
-        <h2 className={`${h2} mb-11 max-w-[22ch]`}>Phase by phase, from fundamentals to agentic AI</h2>
+        <h2 className={`${h2} mb-11 max-w-[22ch]`}>Phase by phase, from the basics to advanced AI</h2>
         <div className="grid items-start gap-7 lg:grid-cols-2">
           <div className="flex flex-col gap-1.5">
             {p.phases.map((ph, i) => (
@@ -343,7 +343,7 @@ export function SkillsAndTools({ p }: { p: ProgramDetailPageData }) {
     <section id="tools" className="scroll-mt-24 bg-sky-100">
       <div className={`${wrap} py-[104px]`}>
         <div className={eyebrow}>Skills you&apos;ll master</div>
-        <h2 className={`${h2} mb-7 max-w-[20ch]`}>What you&apos;ll walk away able to do</h2>
+        <h2 className={`${h2} mb-7 max-w-[20ch]`}>What you&apos;ll be able to do</h2>
         <ul className="flex flex-wrap gap-2.5">
           {p.skills.map((s) => (
             <li key={s} className="rounded-full bg-white px-5 py-[11px] font-bold">
@@ -528,7 +528,7 @@ export function ProgramFaq({ items }: { items?: ProgramDetailPageData["faqs"] })
     <section id="faq" className="scroll-mt-24 bg-white">
       <div className="mx-auto max-w-[960px] px-6 py-[104px] md:px-10">
         <div className={eyebrow}>Questions</div>
-        <h2 className={`${h2} mb-10`}>Frequently asked</h2>
+        <h2 className={`${h2} mb-10`}>Frequently asked questions</h2>
         <div className="border-t-2 border-slate-200">
           {items.map((f, i) => {
             const isOpen = open === i;
