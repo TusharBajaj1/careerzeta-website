@@ -130,8 +130,12 @@ export function WhySection({ items }: { items: ProgramDetailPageData["why"] }) {
   return (
     <section id="why" className="scroll-mt-24 bg-sky-100">
       <div className={`${wrap} py-[104px]`}>
-        <div className={eyebrow}>Why this program</div>
-        <h2 className={`${h2} mb-12 max-w-[18ch]`}>Built for where you want to go next</h2>
+        <h2 className="font-display text-[clamp(32px,4.2vw,60px)] leading-[1.05] font-semibold tracking-[-0.03em] text-pretty">
+          Why this program
+        </h2>
+        <p className="mt-4 mb-12 max-w-[56ch] text-[19px] leading-[1.55] text-slate-800">
+          Built for where you want to go next
+        </p>
         <div className="grid gap-[18px] md:grid-cols-2 lg:grid-cols-3">
           {items.map((w, i) => {
             const aqua = i % 3 === 2;
