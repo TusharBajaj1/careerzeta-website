@@ -449,6 +449,28 @@ export const PROGRAM_DETAIL_PAGES: ProgramDetailPageData[] = [
       { title: "Head of Business Intelligence" },
       { title: "VP of Analytics & Strategy" },
     ],
+    roles: [
+      {
+        title: "Business Analyst",
+        text: "Translate business problems into data questions, using SQL, Excel and Power BI. The most common first role after this program.",
+        salary: "₹5–9 LPA to start",
+      },
+      {
+        title: "Business Intelligence Analyst",
+        text: "Own the dashboards and KPIs leadership relies on, in Power BI or Tableau.",
+        salary: "₹5–9 LPA to start",
+      },
+      {
+        title: "Reporting / MIS Analyst",
+        text: "Move from manual Excel reports to automated, reliable reporting pipelines.",
+        salary: "₹5–9 LPA to start",
+      },
+      {
+        title: "Analytics Manager",
+        text: "Lead a team of analysts and shape how the business makes data-driven decisions. A natural next step with experience.",
+        salary: "₹18–30 LPA with experience",
+      },
+    ],
     audience: [
       "Working professionals moving into a business analyst role",
       "Excel users ready to step up to SQL, Power BI and Python",
@@ -650,6 +672,28 @@ export const PROGRAM_DETAIL_PAGES: ProgramDetailPageData[] = [
       { title: "ML Engineer" },
       { title: "AI Engineer" },
       { title: "Head of AI" },
+    ],
+    roles: [
+      {
+        title: "Data Scientist",
+        text: "Use Python, statistics and machine learning to turn data into predictions and decisions. The most common first role after this program.",
+        salary: "₹11–13 LPA to start",
+      },
+      {
+        title: "Data Analyst",
+        text: "Turn data into insight with SQL, Python and dashboards — the analytical foundation every data scientist builds on.",
+        salary: "₹11–13 LPA to start",
+      },
+      {
+        title: "Business Intelligence Analyst",
+        text: "Own the dashboards and KPIs leadership relies on, in Power BI or Tableau.",
+        salary: "₹11–13 LPA to start",
+      },
+      {
+        title: "ML Engineer",
+        text: "Build and deploy the machine learning models and AI agents products run on. A natural next step with experience.",
+        salary: "₹28–45 LPA with experience",
+      },
     ],
     audience: [
       "Working professionals moving into data science, ML or AI roles",
