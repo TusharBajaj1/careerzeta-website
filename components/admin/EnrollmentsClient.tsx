@@ -14,7 +14,7 @@ import { formatPaiseAsInr, paiseToRupees } from "@/lib/money";
 export type PaymentRow = {
   id: number;
   enrollmentId: number;
-  type: "full" | "registration" | "balance";
+  type: "full" | "registration" | "balance" | "advance";
   amount: number;
   status: "created" | "paid" | "failed" | "expired";
   razorpayPaymentLinkId: string | null;
@@ -89,6 +89,7 @@ const PAYMENT_TYPE_LABEL: Record<PaymentRow["type"], string> = {
   full: "Full Payment",
   registration: "Registration Fee",
   balance: "Balance Payment",
+  advance: "Advance Payment",
 };
 
 const STATUS_FILTERS: { status: EnrollmentStatus; label: string }[] = [
@@ -496,12 +497,12 @@ function EnrollmentFields({
       </div>
       <div>
         <label htmlFor={`${idPrefix}-registration-fee`} className="mb-1.5 block text-xs font-bold text-slate-700">
-          Registration Fee Amount (optional)
+          Registration Fee Amount (optional, min ₹3,000)
         </label>
         <input
           id={`${idPrefix}-registration-fee`}
           type="number"
-          min="1"
+          min="3000"
           placeholder="₹ amount, e.g. 10000"
           value={value.registrationFeeAmount}
           onChange={(e) => onChange("registrationFeeAmount", e.target.value)}
@@ -860,9 +861,16 @@ function EnrollmentCard({
           )}
         </div>
         <div className="flex flex-wrap items-center justify-end gap-3">
-          <span className={`rounded-full px-4 py-1.5 text-xs font-bold whitespace-nowrap ${STATUS_BADGE[enrollment.status]}`}>
-            {STATUS_LABEL[enrollment.status]}
-          </span>
+          {enrollment.status === "pending" && enrollment.amountPaid > 0 ? (
+            // Paid something, but less than the ₹3,000 registration minimum.
+            <span className="rounded-full bg-orange-100 px-4 py-1.5 text-xs font-bold whitespace-nowrap text-orange-800">
+              Advance paid, not registered
+            </span>
+          ) : (
+            <span className={`rounded-full px-4 py-1.5 text-xs font-bold whitespace-nowrap ${STATUS_BADGE[enrollment.status]}`}>
+              {STATUS_LABEL[enrollment.status]}
+            </span>
+          )}
           {canEdit && (
             <button onClick={() => setEditing(true)} className="text-sm text-sky-700 hover:underline">
               Edit
@@ -1815,7 +1823,7 @@ function AddPaymentForm({
 }) {
   const hasPaid = enrollment.payments.some((p) => p.status === "paid");
   const [amount, setAmount] = useState("");
-  const [type, setType] = useState<"registration" | "balance" | "full">(hasPaid ? "balance" : "registration");
+  const [type, setType] = useState<"registration" | "balance" | "full" | "advance">(hasPaid ? "balance" : "registration");
   const [gateway, setGateway] = useState<"razorpay" | "easebuzz" | "manual">("razorpay");
   const [link, setLink] = useState<string | null>(null);
   const [markedPaid, setMarkedPaid] = useState(false);
@@ -1851,6 +1859,8 @@ function AddPaymentForm({
       setError(
         data.error === "amount_exceeds_balance"
           ? "That amount is more than the remaining balance."
+          : data.error === "registration_below_minimum"
+            ? "Registration needs at least ₹3,000 paid in total. Record a smaller amount as an Advance instead."
           : data.error === "not_configured"
             ? `${gateway === "easebuzz" ? "Easebuzz" : "Razorpay"} isn't configured yet.`
             : gateway === "manual"
@@ -1882,7 +1892,8 @@ function AddPaymentForm({
         onChange={(e) => setType(e.target.value as typeof type)}
         className="rounded-lg border-2 border-line px-3 py-2.5 text-sm outline-none focus:border-sky-400"
       >
-        <option value="registration">Registration fee</option>
+        <option value="registration">Registration fee (min ₹3,000)</option>
+        <option value="advance">Advance (below ₹3,000, doesn&apos;t register)</option>
         <option value="balance">Balance payment</option>
         <option value="full">Full payment</option>
       </select>
@@ -1932,7 +1943,9 @@ function AddPaymentForm({
       )}
       {markedPaid && (
         <p className="w-full text-sm text-green-700">
-          Recorded as paid. Use the Generate/Send controls above to send the invoice and registration letter.
+          {type === "advance"
+            ? "Recorded as paid. Use the Generate/Send controls above to send the invoice. The candidate isn't registered until ₹3,000 is paid in total."
+            : "Recorded as paid. Use the Generate/Send controls above to send the invoice and registration letter."}
         </p>
       )}
     </form>

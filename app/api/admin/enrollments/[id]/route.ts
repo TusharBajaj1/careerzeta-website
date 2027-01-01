@@ -1,3 +1,4 @@
+import { REGISTRATION_MINIMUM_PAISE } from "@/lib/admission";
 import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 
@@ -153,7 +154,7 @@ export async function PATCH(
     (registrationFeeAmount !== undefined &&
       registrationFeeAmount !== null &&
       (typeof registrationFeeAmount !== "number" ||
-        registrationFeeAmount <= 0 ||
+        registrationFeeAmount < REGISTRATION_MINIMUM_PAISE / 100 ||
         registrationFeeAmount >= totalFee)) ||
     (gstin !== undefined && gstin !== null && gstin !== "" && (typeof gstin !== "string" || !isValidGstin(gstin)))
   ) {

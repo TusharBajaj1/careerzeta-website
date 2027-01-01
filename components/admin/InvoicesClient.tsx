@@ -11,7 +11,7 @@ import { formatPaiseAsInr } from "@/lib/money";
 export type InvoiceRow = {
   id: number;
   enrollmentId: number;
-  type: "full" | "registration" | "balance";
+  type: "full" | "registration" | "balance" | "advance";
   amount: number;
   invoiceNumber: string;
   invoicePdfUrl: string | null;
@@ -31,6 +31,7 @@ const PAYMENT_TYPE_LABEL: Record<InvoiceRow["type"], string> = {
   full: "Full Payment",
   registration: "Registration Fee",
   balance: "Balance Payment",
+  advance: "Advance Payment",
 };
 
 /** Default input value: the last day of the current month, in YYYY-MM-DD. */
@@ -81,7 +82,7 @@ export default function InvoicesClient({
     return issuedAt <= new Date(booksClosedThrough).getTime();
   }
 
-  async function handleCloseBooks() {
+  async function handleCloseBooks(reopen = false) {
     if (!closeDateInput) return;
     const label = new Date(closeDateInput).toLocaleDateString("en-IN", {
       year: "numeric",
@@ -90,7 +91,9 @@ export default function InvoicesClient({
     });
     if (
       !confirm(
-        `Close the books through ${label}? Every invoice issued on or before this date becomes locked — no more regenerating, refreshing, or cancelling. This can't be undone (the close point can only move forward).`,
+        reopen
+          ? `Move the close date back to ${label}? Invoices issued after ${label} become editable again. Only do this to fix a mistaken close, before those invoices are booked.`
+          : `Close the books through ${label}? Every invoice issued on or before this date becomes locked — no more regenerating, refreshing, or cancelling.`,
       )
     ) {
       return;
@@ -102,7 +105,7 @@ export default function InvoicesClient({
     const res = await fetch("/api/admin/accounting-settings", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ date: endOfDay.toISOString() }),
+      body: JSON.stringify({ date: endOfDay.toISOString(), reopen }),
     });
     const data = await res.json().catch(() => ({}));
     setClosing(false);
@@ -110,8 +113,12 @@ export default function InvoicesClient({
     if (!res.ok) {
       alert(
         data.error === "must_be_later_than_current"
-          ? "That date isn't later than the current close point — pick a later date."
-          : "Couldn't close the books — try again.",
+          ? "That date isn't later than the current close point. To move it back, use \"Move close date back\"."
+          : data.error === "must_be_earlier_than_current"
+            ? "That date isn't earlier than the current close point."
+            : data.error === "date_in_future"
+              ? "You can't close the books through a future date. That would lock invoices that haven't been issued yet."
+              : "Couldn't update the close date — try again.",
       );
       return;
     }
@@ -363,12 +370,21 @@ export default function InvoicesClient({
             className="rounded-lg border-2 border-line bg-white px-3 py-2 text-sm outline-none focus:border-sky-400"
           />
           <button
-            onClick={handleCloseBooks}
+            onClick={() => handleCloseBooks(false)}
             disabled={closing}
             className="rounded-lg bg-amber-500 px-4 py-2 text-sm font-bold text-white transition-transform duration-150 hover:scale-105 disabled:opacity-60"
           >
-            {closing ? "Closing…" : "Close books through this date"}
+            {closing ? "Saving…" : "Close books through this date"}
           </button>
+          {booksClosedThrough && (
+            <button
+              onClick={() => handleCloseBooks(true)}
+              disabled={closing}
+              className="rounded-lg border-2 border-amber-500 px-4 py-2 text-sm font-bold text-amber-800 transition hover:bg-amber-100 disabled:opacity-60"
+            >
+              Move close date back to this date
+            </button>
+          )}
         </div>
       </div>
 

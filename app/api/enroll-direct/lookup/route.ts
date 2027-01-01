@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { and, desc, eq } from "drizzle-orm";
 
+import { REGISTRATION_MINIMUM_PAISE } from "@/lib/admission";
 import { db } from "@/lib/db";
 import { enrollments } from "@/lib/db/schema";
 import { isValidEmail, isValidMobile } from "@/lib/forms";
@@ -45,6 +46,10 @@ export async function POST(request: Request) {
     enrollmentId: enrollment.id,
     programName: program?.name ?? enrollment.programSlug,
     totalFeePaise: enrollment.totalFee,
-    registrationFeePaise: enrollment.registrationFeeAmount,
+    // A registration fee below the ₹3,000 minimum (an older deal) isn't offered anymore.
+    registrationFeePaise:
+      enrollment.registrationFeeAmount !== null && enrollment.registrationFeeAmount >= REGISTRATION_MINIMUM_PAISE
+        ? enrollment.registrationFeeAmount
+        : null,
   });
 }

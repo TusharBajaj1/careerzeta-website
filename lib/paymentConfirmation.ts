@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 
-import { isAdmitted } from "@/lib/admission";
+import { isAdmitted, paymentDerivedStatus } from "@/lib/admission";
 import { ensureAdmissionNumber } from "@/lib/admissionNumber";
 import { db } from "@/lib/db";
 import { coupons, enrollments, payments } from "@/lib/db/schema";
@@ -9,15 +9,8 @@ export type ConfirmPaymentResult =
   | { ok: true }
   | { ok: false; reason: "already_paid" | "payment_not_found" };
 
-/** The status implied by payment progress alone — what "undo refund request" reverts to, and what a recompute lands on. */
-export function paymentDerivedStatus(
-  amountPaid: number,
-  totalFee: number,
-): "pending" | "registration_paid" | "fully_paid" {
-  if (amountPaid >= totalFee) return "fully_paid";
-  if (amountPaid > 0) return "registration_paid";
-  return "pending";
-}
+/** Re-exported for existing imports — the rule itself lives in lib/admission.ts alongside the other payment thresholds. */
+export { paymentDerivedStatus };
 
 /**
  * Recomputes an enrollment's amountPaid from its actual paid payment rows,
@@ -146,7 +139,10 @@ export async function confirmPaymentPaid(params: {
   }
 
   const amountPaid = enrollment.amountPaid + capturedAmountPaise;
-  const status = amountPaid >= enrollment.totalFee ? "fully_paid" : "registration_paid";
+  // Below REGISTRATION_MINIMUM_PAISE (e.g. a ₹1,000 advance) the enrollment
+  // stays "pending" — the payment still counts and can still be invoiced,
+  // it just doesn't register the candidate yet.
+  const status = paymentDerivedStatus(amountPaid, enrollment.totalFee);
 
   const [updatedEnrollment] = await db
     .update(enrollments)

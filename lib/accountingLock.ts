@@ -16,15 +16,29 @@ export async function getBooksClosedThrough(): Promise<Date | null> {
 }
 
 /**
- * Moves the close point forward — can only advance it, never roll it back,
- * so a booked invoice can't be casually reopened for editing. Upserts the
+ * Moves the close point forward. Moving it back (reopening invoices) needs
+ * allowEarlier, which only the admin's explicit "Move close date back"
+ * control sends, after a confirmation — for fixing a mistaken close. Upserts the
  * single settings row since there's nothing to update the first time this
  * is ever called.
  */
-export async function closeBooksThrough(date: Date): Promise<{ ok: boolean; error?: string }> {
+export async function closeBooksThrough(
+  date: Date,
+  options: { allowEarlier?: boolean } = {},
+): Promise<{ ok: boolean; error?: string }> {
+  // Closing through a future date would lock today's invoices before
+  // they're even issued (what happened with an accidental "1 Jan 2027"
+  // close on 30 Dec 2026). Allow up to the end of today in India, with a
+  // day of slack for the browser's end-of-day timestamp.
+  if (date.getTime() > Date.now() + 24 * 60 * 60 * 1000) {
+    return { ok: false, error: "date_in_future" };
+  }
   const current = await getBooksClosedThrough();
-  if (current && date.getTime() <= current.getTime()) {
+  if (current && !options.allowEarlier && date.getTime() <= current.getTime()) {
     return { ok: false, error: "must_be_later_than_current" };
+  }
+  if (current && options.allowEarlier && date.getTime() >= current.getTime()) {
+    return { ok: false, error: "must_be_earlier_than_current" };
   }
 
   await db

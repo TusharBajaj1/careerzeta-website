@@ -7,6 +7,7 @@ import { useState } from "react";
 import BrochureButton from "@/components/programs/BrochureButton";
 import EnrollButton from "@/components/programs/EnrollButton";
 import Reveal from "@/components/ui/Reveal";
+import { CONTACT } from "@/lib/content";
 import type { ProgramDetailPageData, ProjectLevel } from "@/lib/programDetailPage";
 
 /* Tokens: charcoal gray-900 #111827, aqua sky-400 #38bdf8, deep aqua sky-700 #0369a1, tints sky-100 #e0f2fe and slate-200 #e2e8f0.
@@ -82,6 +83,12 @@ export function ProgramDetailHero({ p }: { p: ProgramDetailPageData }) {
               label="Reserve my seat"
               className="mt-5 block w-full rounded-full bg-gray-900 py-4 text-center font-bold text-white transition-transform hover:scale-[1.03]"
             />
+            <EnrollButton
+              mode="register"
+              programSlug={p.slug}
+              programName={p.name}
+              className="mt-2.5 block w-full rounded-full bg-sky-400 py-3.5 text-center font-bold text-gray-900 transition-transform hover:scale-[1.03]"
+            />
             <Link
               href="/contact"
               className="mt-2.5 block rounded-full border-2 border-gray-900 py-3 text-center font-bold text-gray-900 hover:bg-gray-900/5"
@@ -118,13 +125,17 @@ export function ToolTicker({ groups }: { groups: ProgramDetailPageData["toolGrou
   );
 }
 
-/* 3. Why. sky-100 ground, white and aqua cards (every third card aqua, starting at the third). */
+/* 3. Why. White ground, white and aqua cards (every third card aqua, starting at the third). */
 export function WhySection({ items }: { items: ProgramDetailPageData["why"] }) {
   return (
-    <section id="why" className="scroll-mt-24 bg-sky-100">
+    <section id="why" className="scroll-mt-24 bg-white">
       <div className={`${wrap} py-[104px]`}>
-        <div className={eyebrow}>Why this program</div>
-        <h2 className={`${h2} mb-12 max-w-[18ch]`}>Built for where you want to go next</h2>
+        <h2 className="font-display text-[clamp(32px,4.2vw,60px)] leading-[1.05] font-semibold tracking-[-0.03em] text-pretty">
+          Why this program
+        </h2>
+        <p className="mt-4 mb-12 max-w-[56ch] text-[19px] leading-[1.55] text-slate-800">
+          Built for where you want to go next
+        </p>
         <div className="grid gap-[18px] md:grid-cols-2 lg:grid-cols-3">
           {items.map((w, i) => {
             const aqua = i % 3 === 2;
@@ -150,34 +161,111 @@ export function WhySection({ items }: { items: ProgramDetailPageData["why"] }) {
   );
 }
 
-/* 4. Career ladder: rising bars. Fill sequence slate-200, sky-100, sky-400, sky-700, gray-900. */
-const LADDER_BG = ["bg-slate-200", "bg-sky-100", "bg-sky-400", "bg-sky-700 text-white", "bg-gray-900 text-white"];
-export function CareerLadder({ rungs }: { rungs: string[] }) {
+/**
+ * 4. Career progression. Equal-height cards (index, title, experience, then
+ * salary as a bold colored anchor at the bottom) — not the rising-bar/circle-and-line
+ * layouts tried earlier, which either overflowed on mobile once salary
+ * was added or looked cramped carrying three lines of text per stage.
+ * `theme` is alternated per program purely for visual variety, since all
+ * three sit in the same spot in the page template.
+ */
+export function CareerProgression({
+  stages,
+  theme,
+}: {
+  stages: ProgramDetailPageData["progression"];
+  theme: "dark" | "light";
+}) {
+  const dark = theme === "dark";
   return (
-    <section className="bg-white">
-      <div className={`${wrap} overflow-hidden pt-[104px]`}>
-        <div className={eyebrow}>A career ladder, not just a job</div>
-        <h2 className={`${h2} mb-14 max-w-[20ch]`}>Where the skills take you</h2>
-        {/* Below lg the 5-bar grid doesn't fit — snap-scroll it and hint
-            there's more with a right-edge fade, instead of letting it cut
-            off silently with no sign the Head of Data rung is off-screen. */}
-        <div className="relative -mx-6 px-6 md:-mx-10 md:px-10 lg:mx-0 lg:px-0">
-          <ol className="grid snap-x snap-mandatory grid-cols-[repeat(5,minmax(130px,1fr))] items-end gap-3 overflow-x-auto scroll-px-6 pb-1 lg:grid-cols-[repeat(5,minmax(150px,1fr))] lg:snap-none lg:overflow-visible">
-            {rungs.map((r, i) => (
-              <li
-                key={r}
-                style={{ height: 150 + i * 56 }}
-                className={`flex snap-start flex-col justify-between rounded-t-[20px] p-5 ${LADDER_BG[i] ?? LADDER_BG[4]}`}
-              >
-                <span className="font-display text-sm font-semibold">{pad(i)}</span>
-                <span className="font-display text-xl leading-[1.15] font-semibold">{r}</span>
-              </li>
-            ))}
-          </ol>
-          <div
-            aria-hidden
-            className="pointer-events-none absolute top-0 right-0 bottom-1 w-14 bg-gradient-to-l from-white to-white/0 lg:hidden"
-          />
+    <section className={dark ? "bg-gray-900 text-white" : "bg-sky-100"}>
+      <div className={`${wrap} py-[104px]`}>
+        <div className={dark ? "text-[13px] font-bold tracking-[0.06em] text-sky-400 uppercase" : eyebrow}>
+          Career growth
+        </div>
+        <h2 className={`${h2} mb-11 max-w-[20ch]`}>Where the skills take you</h2>
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          {stages.map((s, i) => (
+            <li
+              key={s.title}
+              className={
+                dark
+                  ? "flex flex-col gap-3 rounded-[24px] border border-white/15 bg-white/5 p-7"
+                  : "flex flex-col gap-3 rounded-3xl border-2 border-gray-900 bg-white p-[26px]"
+              }
+            >
+              <span className={`font-display text-sm font-semibold ${dark ? "text-white/50" : "opacity-50"}`}>
+                {pad(i)}
+              </span>
+              <span className={`font-display leading-tight font-semibold ${dark ? "text-[20px]" : "text-lg"}`}>
+                {s.title}
+              </span>
+              {s.years && <p className={dark ? "leading-[1.5] text-white/70" : "text-sm text-slate-700"}>{s.years}</p>}
+              {s.salary && (
+                <span
+                  className={
+                    dark
+                      ? "mt-auto pt-2 font-bold text-sky-400"
+                      : "mt-auto pt-1 font-display text-xl font-semibold text-sky-700"
+                  }
+                >
+                  {s.salary}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+const CAREER_LEVELS = ["Entry level", "Mid level", "Senior level"];
+
+/* 4b. Career paths by industry: one tab per industry, entry to senior for each type of work. */
+export function CareerPaths({ items }: { items?: ProgramDetailPageData["careerPaths"] }) {
+  const [i, setI] = useState(0);
+  if (!items?.length) return null;
+  return (
+    <section className="border-b-2 border-slate-200 bg-white">
+      <div className={`${wrap} py-[104px]`}>
+        <div className={eyebrow}>Industries</div>
+        <h2 className={h2}>Career paths by industry</h2>
+        <p className="mt-3.5 text-lg text-slate-800">Choose an industry to see how roles progress from entry to senior level.</p>
+        <div role="tablist" className="mt-7 mb-9 flex flex-wrap gap-2">
+          {items.map((x, k) => (
+            <button
+              key={x.industry}
+              role="tab"
+              aria-selected={i === k}
+              onClick={() => setI(k)}
+              className={`rounded-full border-2 border-sky-400 px-5 py-2.5 font-bold text-gray-900 ${i === k ? "bg-sky-400" : "bg-white"}`}
+            >
+              {x.industry}
+            </button>
+          ))}
+        </div>
+        <div role="tabpanel" className="grid gap-4">
+          {items[i].tracks.map((t) => (
+            <div key={t.work} className="rounded-3xl border-2 border-gray-900 bg-white p-6 lg:grid lg:grid-cols-[1fr_3fr] lg:items-center lg:gap-6">
+              <h3 className="font-display text-xl font-semibold">{t.work}</h3>
+              <ol className="mt-4 flex flex-col gap-2 lg:mt-0 lg:flex-row lg:items-stretch">
+                {t.roles.map((role, k) => (
+                  <li key={CAREER_LEVELS[k]} className="flex flex-1 flex-col gap-2 lg:flex-row lg:items-center">
+                    <div className={`flex-1 self-stretch rounded-2xl px-4 py-3 ${k === 2 ? "bg-sky-400" : "bg-sky-100"}`}>
+                      <div className="text-xs font-bold tracking-[0.06em] text-slate-700 uppercase">{CAREER_LEVELS[k]}</div>
+                      <div className="font-bold">{role}</div>
+                    </div>
+                    {k < 2 && (
+                      <span aria-hidden className="self-center text-xl font-bold text-sky-700 max-lg:rotate-90">
+                        →
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ))}
         </div>
       </div>
     </section>
@@ -209,6 +297,29 @@ export function AudienceSection({ items }: { items: string[] }) {
   );
 }
 
+/* 5a. What you'll walk away with. sky-100 ground, two-column checklist. */
+export function Outcomes({ items }: { items?: string[] }) {
+  if (!items?.length) return null;
+  return (
+    <section className="bg-sky-100">
+      <div className={`${wrap} py-[104px]`}>
+        <div className={eyebrow}>Outcomes</div>
+        <h2 className={`${h2} mb-11 max-w-[20ch]`}>What you&apos;ll walk away with</h2>
+        <ul className="grid gap-x-10 gap-y-0 md:grid-cols-2">
+          {items.map((o) => (
+            <li key={o} className="flex items-start gap-4 border-t-2 border-slate-300 py-5 text-[17px] leading-[1.45] font-medium">
+              <span aria-hidden className="mt-0.5 flex h-7 w-7 flex-none items-center justify-center rounded-full bg-sky-400 text-sm font-bold">
+                ✓
+              </span>
+              {o}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
 /* 6. Curriculum: phase list left, detail panel right (sticky). */
 export function Curriculum({ p }: { p: ProgramDetailPageData }) {
   const [open, setOpen] = useState(0);
@@ -218,7 +329,7 @@ export function Curriculum({ p }: { p: ProgramDetailPageData }) {
     <section id="curriculum" className="scroll-mt-24 bg-white">
       <div className={`${wrap} py-[104px]`}>
         <div className={eyebrow}>Curriculum</div>
-        <h2 className={`${h2} mb-11 max-w-[22ch]`}>Phase by phase, from fundamentals to agentic AI</h2>
+        <h2 className={`${h2} mb-11 max-w-[22ch]`}>Phase by phase, from the basics to advanced AI</h2>
         <div className="grid items-start gap-7 lg:grid-cols-2">
           <div className="flex flex-col gap-1.5">
             {p.phases.map((ph, i) => (
@@ -255,6 +366,12 @@ export function Curriculum({ p }: { p: ProgramDetailPageData }) {
                 programName={p.name}
                 className="rounded-full bg-sky-400 px-6 py-3 font-bold text-gray-900 transition-transform hover:scale-105"
               />
+              <EnrollButton
+                mode="register"
+                programSlug={p.slug}
+                programName={p.name}
+                className="rounded-full bg-gray-900 px-6 py-3 font-bold text-white transition-transform hover:scale-105"
+              />
               {p.syllabusUrl && (
                 <BrochureButton
                   url={p.syllabusUrl}
@@ -277,7 +394,7 @@ export function SkillsAndTools({ p }: { p: ProgramDetailPageData }) {
     <section id="tools" className="scroll-mt-24 bg-sky-100">
       <div className={`${wrap} py-[104px]`}>
         <div className={eyebrow}>Skills you&apos;ll master</div>
-        <h2 className={`${h2} mb-7 max-w-[20ch]`}>What you&apos;ll walk away able to do</h2>
+        <h2 className={`${h2} mb-7 max-w-[20ch]`}>What you&apos;ll be able to do</h2>
         <ul className="flex flex-wrap gap-2.5">
           {p.skills.map((s) => (
             <li key={s} className="rounded-full bg-white px-5 py-[11px] font-bold">
@@ -432,6 +549,44 @@ export function CareerServices({ items }: { items: string[] }) {
   );
 }
 
+/* 11a. Program FAQ — accordion, same interaction as the home page FAQ. */
+export function ProgramFaq({ items }: { items?: ProgramDetailPageData["faqs"] }) {
+  const [open, setOpen] = useState<number | null>(0);
+  if (!items?.length) return null;
+  return (
+    <section id="faq" className="scroll-mt-24 bg-white">
+      <div className="mx-auto max-w-[960px] px-6 py-[104px] md:px-10">
+        <div className={eyebrow}>Questions</div>
+        <h2 className={`${h2} mb-10`}>Frequently asked questions</h2>
+        <div className="border-t-2 border-slate-200">
+          {items.map((f, i) => {
+            const isOpen = open === i;
+            return (
+              <div key={f.q} className="border-b-2 border-slate-200">
+                <button
+                  type="button"
+                  onClick={() => setOpen(isOpen ? null : i)}
+                  aria-expanded={isOpen}
+                  className="flex w-full cursor-pointer items-center justify-between gap-4 py-6 text-left"
+                >
+                  <span className="font-display text-lg font-semibold">{f.q}</span>
+                  <span
+                    aria-hidden
+                    className={`inline-block text-[22px] font-bold text-sky-700 transition-transform duration-300 ${isOpen ? "rotate-45" : ""}`}
+                  >
+                    +
+                  </span>
+                </button>
+                {isOpen && <p className="max-w-[70ch] pb-6 leading-relaxed text-slate-800">{f.a}</p>}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 /* 12. How to join + closing CTA. Step 1 node is aqua, others white. Closing band is sky-100 with a charcoal fee card. */
 export function JoinAndCta({ p }: { p: ProgramDetailPageData }) {
   return (
@@ -470,10 +625,26 @@ export function JoinAndCta({ p }: { p: ProgramDetailPageData }) {
           <div className="rounded-[28px] bg-gray-900 p-[30px] text-white">
             <div className="text-xs font-bold tracking-[0.06em] text-sky-400 uppercase">Program fee · incl. taxes</div>
             <div className="font-display mt-1 mb-5 text-[44px] font-semibold tracking-[-0.03em]">{p.fee}</div>
+            {p.includes?.length ? (
+              <ul className="mb-6 grid gap-2 text-[15px] text-white/85">
+                {p.includes.map((t) => (
+                  <li key={t} className="flex gap-2.5">
+                    <span aria-hidden className="font-bold text-sky-400">✓</span>
+                    {t}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
             <EnrollButton
               programSlug={p.slug}
               programName={p.name}
               className="block w-full rounded-full bg-sky-400 py-4 text-center font-bold text-gray-900 transition-transform hover:scale-[1.03]"
+            />
+            <EnrollButton
+              mode="register"
+              programSlug={p.slug}
+              programName={p.name}
+              className="mt-2.5 block w-full rounded-full bg-white py-3.5 text-center font-bold text-gray-900 transition-transform hover:scale-[1.03]"
             />
             {p.brochureUrl && (
               <BrochureButton
@@ -482,6 +653,28 @@ export function JoinAndCta({ p }: { p: ProgramDetailPageData }) {
                 className="mt-2.5 block w-full rounded-full border-2 border-white/60 py-3 text-center font-bold text-white transition-transform hover:bg-white/10"
               />
             )}
+            <p className="mt-4 text-center text-xs text-white/60">
+              Pay in full and get a 15-day trial.{" "}
+              <Link href="/refund-and-cancellation-policy" className="underline underline-offset-2">
+                Refund policy
+              </Link>
+            </p>
+          </div>
+        </div>
+        <div className="mt-6 flex flex-col items-start justify-between gap-5 rounded-[28px] border-2 border-gray-900 p-8 md:flex-row md:items-center md:p-10">
+          <div>
+            <div className="font-display text-[26px] leading-tight font-semibold">Still deciding?</div>
+            <p className="mt-1.5 text-slate-800">
+              Talk to our admissions team about your background, the batch schedule and whether this program fits.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <Link href="/contact" className="rounded-full bg-gray-900 px-7 py-3.5 font-bold text-white transition-transform hover:scale-105">
+              Book a free counselling call
+            </Link>
+            <a href={CONTACT.whatsapp} target="_blank" rel="noreferrer" className={btnGhost}>
+              WhatsApp us
+            </a>
           </div>
         </div>
       </div>
@@ -492,11 +685,17 @@ export function JoinAndCta({ p }: { p: ProgramDetailPageData }) {
 /* 13. Floating CTA pill, fixed bottom centre on every scroll position. */
 export function FloatingEnroll({ p }: { p: ProgramDetailPageData }) {
   return (
-    <div className="fixed bottom-5 left-1/2 z-40 -translate-x-1/2 rounded-full border border-sky-400/60 bg-white/95 p-2 shadow-[0_20px_50px_-10px_rgba(17,24,39,0.45)] backdrop-blur">
+    <div className="fixed bottom-5 left-3 z-40 flex gap-1.5 sm:left-1/2 sm:-translate-x-1/2 sm:gap-2 rounded-full border border-sky-400/60 bg-white/95 p-2 shadow-[0_20px_50px_-10px_rgba(17,24,39,0.45)] backdrop-blur">
       <EnrollButton
         programSlug={p.slug}
         programName={p.name}
-        className="rounded-full bg-sky-400 px-[26px] py-[13px] text-[15px] font-bold whitespace-nowrap text-gray-900 transition-transform hover:scale-105"
+        className="rounded-full bg-sky-400 px-4 py-3 text-sm font-bold whitespace-nowrap sm:px-[22px] sm:py-[13px] sm:text-[15px] text-gray-900 transition-transform hover:scale-105"
+      />
+      <EnrollButton
+        mode="register"
+        programSlug={p.slug}
+        programName={p.name}
+        className="rounded-full bg-gray-900 px-4 py-3 text-sm font-bold whitespace-nowrap sm:px-[22px] sm:py-[13px] sm:text-[15px] text-white transition-transform hover:scale-105"
       />
     </div>
   );

@@ -4,13 +4,16 @@ import { notFound } from "next/navigation";
 import Footer from "@/components/layout/Footer";
 import {
   AudienceSection,
-  CareerLadder,
+  CareerPaths,
+  CareerProgression,
   CareerServices,
   CaseStudies,
   Capstone,
   Curriculum,
   FloatingEnroll,
   JoinAndCta,
+  Outcomes,
+  ProgramFaq,
   ProgramDetailHero,
   Projects,
   SkillsAndTools,
@@ -73,15 +76,18 @@ export default async function ProgramDetailPage({ params }: { params: Promise<{ 
 
       <ProgramDetailHero p={page} />
       <ToolTicker groups={page.toolGroups} />
-      <WhySection items={page.why} />
-      <CareerLadder rungs={page.ladder} />
       <AudienceSection items={page.audience} />
+      <WhySection items={page.why} />
+      <CareerProgression stages={page.progression} theme={page.progressionTheme} />
+      <CareerPaths items={page.careerPaths} />
+      <Outcomes items={page.outcomes} />
       <Curriculum p={page} />
       <SkillsAndTools p={page} />
       <Projects items={page.projects} />
       <Capstone items={page.capstone} />
       <CaseStudies items={page.caseStudies} />
       <CareerServices items={page.career} />
+      <ProgramFaq items={page.faqs} />
       <JoinAndCta p={page} />
       <FloatingEnroll p={page} />
 

@@ -157,8 +157,14 @@ export default function ProgramSection({
                   <div className="mt-0.5 text-xs opacity-50">
                     Inclusive of all taxes
                   </div>
-                  <div className="mt-4">
+                  <div className="mt-4 flex flex-wrap gap-3">
                     <EnrollButton programSlug={program.slug} programName={program.name} />
+                    <EnrollButton
+                      mode="register"
+                      programSlug={program.slug}
+                      programName={program.name}
+                      className="rounded-full border-2 border-sky-400 px-[28px] py-[14px] text-base font-bold transition-transform duration-150 hover:scale-105"
+                    />
                   </div>
                 </>
               )}

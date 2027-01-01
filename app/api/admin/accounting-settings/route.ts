@@ -9,9 +9,9 @@ export async function GET() {
 
 /**
  * Closes the books through the given date — every invoice issued on or
- * before it becomes locked (no more regenerate/refresh/cancel). Can only
- * move the close point forward, never back, so this can't be used to
- * accidentally reopen an invoice that's already booked.
+ * before it becomes locked (no more regenerate/refresh/cancel). Moves the
+ * close point forward by default; `reopen: true` moves it back instead, to
+ * undo a mistaken close. A future date is always rejected.
  */
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
@@ -25,7 +25,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "invalid_date" }, { status: 400 });
   }
 
-  const result = await closeBooksThrough(date);
+  const result = await closeBooksThrough(date, { allowEarlier: body?.reopen === true });
   if (!result.ok) {
     return NextResponse.json({ error: result.error }, { status: 400 });
   }

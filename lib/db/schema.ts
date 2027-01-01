@@ -70,6 +70,8 @@ export const paymentTypeEnum = pgEnum("payment_type", [
   "full",
   "registration",
   "balance",
+  /** A small upfront amount below the registration minimum (lib/admission.ts, ₹3,000) — invoiced like any payment, but doesn't register the candidate on its own. */
+  "advance",
 ]);
 
 export const paymentGatewayEnum = pgEnum("payment_gateway", [

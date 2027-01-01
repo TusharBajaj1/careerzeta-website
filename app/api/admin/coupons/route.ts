@@ -1,3 +1,4 @@
+import { REGISTRATION_MINIMUM_PAISE } from "@/lib/admission";
 import { NextResponse } from "next/server";
 import { desc } from "drizzle-orm";
 
@@ -59,7 +60,7 @@ export async function POST(request: Request) {
   if (
     registrationFeeAmount !== undefined &&
     registrationFeeAmount !== null &&
-    (typeof registrationFeeAmount !== "number" || registrationFeeAmount <= 0)
+    (typeof registrationFeeAmount !== "number" || registrationFeeAmount < REGISTRATION_MINIMUM_PAISE / 100)
   ) {
     return NextResponse.json({ error: "invalid_registration_fee_amount" }, { status: 400 });
   }

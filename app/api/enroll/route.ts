@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 
+import { REGISTRATION_MINIMUM_PAISE } from "@/lib/admission";
 import { db } from "@/lib/db";
 import { enrollments, payments } from "@/lib/db/schema";
 import { PROGRAMS } from "@/lib/content";
@@ -60,7 +61,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "enrollment_not_found" }, { status: 404 });
   }
 
-  if (paymentType === "registration" && enrollment.registrationFeeAmount === null) {
+  // Registration needs at least ₹3,000 (lib/admission.ts) — an older
+  // coupon/deal with a smaller registration fee no longer qualifies.
+  if (
+    paymentType === "registration" &&
+    (enrollment.registrationFeeAmount === null || enrollment.registrationFeeAmount < REGISTRATION_MINIMUM_PAISE)
+  ) {
     return NextResponse.json({ error: "registration_fee_not_available" }, { status: 400 });
   }
   const paymentAmountPaise =
